@@ -1,8 +1,8 @@
+import 'package:flutter_app/data/repositories/i_routine_cache.dart';
 import 'package:flutter_app/domain/models/routine.dart';
-import 'package:flutter_app/domain/repositories/i_routine_repository.dart';
 import 'package:hive/hive.dart';
 
-class HiveRoutineRepository implements IRoutineRepository {
+class HiveRoutineRepository implements IRoutineCache {
   final Box<Routine> _routineBox;
 
   const HiveRoutineRepository(this._routineBox);
@@ -19,14 +19,24 @@ class HiveRoutineRepository implements IRoutineRepository {
   }
 
   @override
-  Future<void> addRoutine(Routine routine) async {
+  Future<Routine> addRoutine(Routine routine) async {
     await _routineBox.put(routine.id, routine);
+    return routine;
   }
 
   @override
-  Future<void> updateRoutine(Routine routine) async {
+  Future<void> replaceAll(List<Routine> routines) async {
+    await _routineBox.clear();
+    for (final routine in routines) {
+      await _routineBox.put(routine.id, routine);
+    }
+  }
+
+  @override
+  Future<Routine> updateRoutine(Routine routine) async {
     final key = _resolveExistingKey(routine.id) ?? routine.id;
     await _routineBox.put(key, routine);
+    return routine;
   }
 
   @override

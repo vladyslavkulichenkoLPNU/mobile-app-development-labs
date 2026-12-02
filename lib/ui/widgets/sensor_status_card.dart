@@ -1,4 +1,5 @@
 import 'package:flutter_app/domain/models/sensor_reading.dart';
+import 'package:flutter_app/ui/widgets/sensor_status_badge.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SensorStatusCard extends StatelessWidget {
@@ -19,22 +20,6 @@ class SensorStatusCard extends StatelessWidget {
     super.key,
   });
 
-  (String label, Color color, IconData icon) _statusPresentation() {
-    if (isOffline) {
-      return ('Offline', Colors.redAccent, Icons.cloud_off);
-    }
-    return switch (status) {
-      MqttStatus.connected => ('Connected', Colors.green, Icons.cloud_done),
-      MqttStatus.connecting => ('Connecting...', Colors.orange, Icons.sync),
-      MqttStatus.error => (
-        'Connection Error',
-        Colors.redAccent,
-        Icons.error_outline,
-      ),
-      MqttStatus.disconnected => ('Disconnected', Colors.grey, Icons.cloud_off),
-    };
-  }
-
   String _formatTimestamp(DateTime timestamp) {
     final local = timestamp.toLocal();
     final hh = local.hour.toString().padLeft(2, '0');
@@ -45,7 +30,6 @@ class SensorStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (statusLabel, statusColor, statusIcon) = _statusPresentation();
     final reading = latestReading;
     final isConnected = !isOffline && status == MqttStatus.connected;
     final canReconnect = !isOffline && status != MqttStatus.connecting;
@@ -81,34 +65,7 @@ class SensorStatusCard extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: statusColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: statusColor),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(statusIcon, size: 14, color: statusColor),
-                              const SizedBox(width: 4),
-                              Text(
-                                statusLabel,
-                                style: TextStyle(
-                                  color: statusColor,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                      SensorStatusBadge(status: status, isOffline: isOffline),
                       const SizedBox(height: 8),
                       Text(
                         reading != null

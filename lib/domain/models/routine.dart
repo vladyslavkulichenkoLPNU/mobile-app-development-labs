@@ -32,4 +32,19 @@ class Routine {
       isActive: isActive ?? this.isActive,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is Routine &&
+        other.id == id &&
+        other.time == time &&
+        other.title == title &&
+        other.subtitle == subtitle &&
+        other.icon == icon &&
+        other.isActive == isActive;
+  }
+
+  @override
+  int get hashCode => Object.hash(id, time, title, subtitle, icon, isActive);
 }
