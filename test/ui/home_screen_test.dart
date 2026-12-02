@@ -546,5 +546,94 @@ void main() {
       final switchWidget = tester.widget<Switch>(find.byType(Switch));
       expect(switchWidget.value, isTrue);
     });
+
+    testWidgets(
+      'Auto-refreshes routines when connectivity recovers from offline',
+      (WidgetTester tester) async {
+        final connectivityController = StreamController<bool>.broadcast();
+        addTearDown(connectivityController.close);
+        when(() => mockConnectivityService.hasConnection())
+            .thenAnswer((_) async => false);
+        when(() => mockConnectivityService.onConnectivityChanged)
+            .thenAnswer((_) => connectivityController.stream);
+
+        const refreshedRoutine = Routine(
+          id: '2',
+          time: '09:00 AM',
+          title: 'Synced Routine',
+          subtitle: 'Server Synced',
+          icon: 'device_hub',
+        );
+        var fetchCount = 0;
+        when(() => mockRoutineRepository.getAllRoutines())
+            .thenAnswer((_) async {
+              fetchCount++;
+              return fetchCount == 1
+                  ? const [testRoutine]
+                  : const [refreshedRoutine];
+            });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: HomeScreen(
+              routineRepository: mockRoutineRepository,
+              connectivityService: mockConnectivityService,
+              mqttService: mockMqttService,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('07:00 AM - Morning Wakeup'), findsOneWidget);
+
+        connectivityController.add(true);
+        await tester.pumpAndSettle();
+
+        expect(fetchCount, 2);
+        expect(find.text('09:00 AM - Synced Routine'), findsOneWidget);
+        expect(find.text('07:00 AM - Morning Wakeup'), findsNothing);
+
+        connectivityController.add(true);
+        await tester.pumpAndSettle();
+        expect(fetchCount, 2);
+      },
+    );
+
+    testWidgets('Pull-to-refresh reloads routines from repository', (
+      WidgetTester tester,
+    ) async {
+      const refreshedRoutine = Routine(
+        id: '2',
+        time: '09:00 AM',
+        title: 'Refreshed Routine',
+        subtitle: 'Updated from Server',
+        icon: 'device_hub',
+      );
+      var fetchCount = 0;
+      when(() => mockRoutineRepository.getAllRoutines()).thenAnswer((_) async {
+        fetchCount++;
+        return fetchCount == 1 ? const [testRoutine] : const [refreshedRoutine];
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(
+            routineRepository: mockRoutineRepository,
+            connectivityService: mockConnectivityService,
+            mqttService: mockMqttService,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('07:00 AM - Morning Wakeup'), findsOneWidget);
+
+      await tester.fling(find.byType(ListView), const Offset(0, 300), 1000);
+      await tester.pumpAndSettle();
+
+      expect(fetchCount, 2);
+      expect(find.text('09:00 AM - Refreshed Routine'), findsOneWidget);
+      expect(find.text('07:00 AM - Morning Wakeup'), findsNothing);
+    });
   });
 }

@@ -38,13 +38,14 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _statusController = HomeStatusController(
-      connectivityService: widget.connectivityService,
-      mqttService: widget.mqttService,
-    )..init();
     _routinesController = RoutinesController(
       routineRepository: widget.routineRepository,
     )..loadRoutines();
+    _statusController = HomeStatusController(
+      connectivityService: widget.connectivityService,
+      mqttService: widget.mqttService,
+      onReconnected: _routinesController.refresh,
+    )..init();
   }
 
   @override

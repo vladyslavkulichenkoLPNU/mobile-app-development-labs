@@ -6,24 +6,29 @@ class RoutinesController extends ChangeNotifier {
   final IRoutineRepository routineRepository;
 
   List<Routine> _routines = [];
-  late Future<List<Routine>> _routinesFuture;
+  Future<List<Routine>> _routinesFuture = Future<List<Routine>>.value(
+    const <Routine>[],
+  );
+  int _stateVersion = 0;
   bool _isMutating = false;
   bool _isDisposed = false;
 
   RoutinesController({required this.routineRepository});
 
+  List<Routine> get routines => List<Routine>.unmodifiable(_routines);
   Future<List<Routine>> get routinesFuture => _routinesFuture;
   bool get isMutating => _isMutating;
 
   Future<List<Routine>> loadRoutines() {
-    _routinesFuture = _fetchRoutines()..ignore();
-    if (!_isDisposed) {
-      notifyListeners();
-    }
+    if (_isDisposed) return _routinesFuture;
+    final requestVersion = ++_stateVersion;
+    _routinesFuture = _fetchRoutines(requestVersion)..ignore();
+    notifyListeners();
     return _routinesFuture;
   }
 
   Future<void> refresh() async {
+    if (_isDisposed) return;
     try {
       await loadRoutines();
     } catch (_) {
@@ -31,9 +36,9 @@ class RoutinesController extends ChangeNotifier {
     }
   }
 
-  Future<List<Routine>> _fetchRoutines() async {
+  Future<List<Routine>> _fetchRoutines(int requestVersion) async {
     final fetchedRoutines = await routineRepository.getAllRoutines();
-    if (_isDisposed) {
+    if (_isDisposed || requestVersion != _stateVersion) {
       return List<Routine>.unmodifiable(_routines);
     }
     _routines = List<Routine>.of(fetchedRoutines);
@@ -41,6 +46,7 @@ class RoutinesController extends ChangeNotifier {
   }
 
   void _publishCachedRoutines() {
+    _stateVersion++;
     _routinesFuture = Future<List<Routine>>.value(
       List<Routine>.unmodifiable(_routines),
     );

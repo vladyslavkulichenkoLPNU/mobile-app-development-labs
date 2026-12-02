@@ -8,6 +8,7 @@ import 'package:flutter_app/domain/services/i_mqtt_service.dart';
 class HomeStatusController extends ChangeNotifier {
   final IConnectivityService connectivityService;
   final IMqttService _mqttService;
+  final VoidCallback? onReconnected;
 
   bool _isOffline = false;
   MqttStatus _mqttStatus;
@@ -20,6 +21,7 @@ class HomeStatusController extends ChangeNotifier {
   HomeStatusController({
     required this.connectivityService,
     required IMqttService mqttService,
+    this.onReconnected,
   }) : _mqttService = mqttService,
        _mqttStatus = mqttService.currentStatus,
        _latestReading = mqttService.latestReading;
@@ -42,10 +44,14 @@ class HomeStatusController extends ChangeNotifier {
     _connectivitySubscription = connectivityService.onConnectivityChanged
         .listen((isOnline) {
           if (_isDisposed) return;
+          final wasOffline = _isOffline;
           _isOffline = !isOnline;
           notifyListeners();
           if (isOnline) {
             unawaited(_mqttService.connect());
+            if (wasOffline) {
+              onReconnected?.call();
+            }
           } else {
             _mqttService.disconnect();
           }
