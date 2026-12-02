@@ -81,9 +81,14 @@ void main() {
             _ => slowDeleteLoad.future,
           };
         });
-        when(() => mockRepository.addRoutine(any())).thenAnswer((_) async {});
-        when(() => mockRepository.updateRoutine(any()))
-            .thenAnswer((_) async {});
+        when(() => mockRepository.addRoutine(any())).thenAnswer(
+          (invocation) async =>
+              invocation.positionalArguments.single as Routine,
+        );
+        when(() => mockRepository.updateRoutine(any())).thenAnswer(
+          (invocation) async =>
+              invocation.positionalArguments.single as Routine,
+        );
         when(() => mockRepository.deleteRoutine(any()))
             .thenAnswer((_) async {});
 
@@ -152,9 +157,47 @@ void main() {
 
   group('RoutinesController - mutations', () {
     test(
+      'stores canonical Routine returned by repository on add and update',
+      () async {
+        const localDraft = Routine(
+          id: 'local_temp_1',
+          time: '07:00 AM',
+          title: 'Morning',
+          subtitle: 'Lights ON',
+          icon: 'wb_sunny',
+        );
+        const serverCreated = Routine(
+          id: '99',
+          time: '07:00 AM',
+          title: 'Morning',
+          subtitle: 'Lights ON',
+          icon: 'wb_sunny',
+        );
+        final serverUpdated = serverCreated.copyWith(
+          title: 'Morning (Synced)',
+          isActive: false,
+        );
+
+        when(() => mockRepository.addRoutine(localDraft))
+            .thenAnswer((_) async => serverCreated);
+        when(() => mockRepository.updateRoutine(any()))
+            .thenAnswer((_) async => serverUpdated);
+
+        await controller.addRoutine(localDraft);
+        expect(controller.routines, [serverCreated]);
+        expect(await controller.routinesFuture, [serverCreated]);
+
+        await controller.updateRoutine(serverCreated.copyWith(isActive: false));
+        expect(controller.routines, [serverUpdated]);
+        expect(await controller.routinesFuture, [serverUpdated]);
+        controller.dispose();
+      },
+    );
+
+    test(
       'guards concurrent mutations and resets isMutating on failure',
       () async {
-        final addCompleter = Completer<void>();
+        final addCompleter = Completer<Routine>();
         when(() => mockRepository.addRoutine(any()))
             .thenAnswer((_) => addCompleter.future);
         when(() => mockRepository.deleteRoutine(any()))

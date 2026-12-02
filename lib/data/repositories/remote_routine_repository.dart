@@ -1,15 +1,15 @@
 import 'package:flutter_app/data/models/routine_dto.dart';
 import 'package:flutter_app/data/network/api_error_mapper.dart';
-import 'package:flutter_app/data/network/routine_api_client.dart';
-import 'package:flutter_app/data/repositories/hive_routine_repository.dart';
+import 'package:flutter_app/data/network/i_routine_api_client.dart';
+import 'package:flutter_app/data/repositories/i_routine_cache.dart';
 import 'package:flutter_app/domain/exceptions/api_exception.dart';
 import 'package:flutter_app/domain/models/routine.dart';
 import 'package:flutter_app/domain/repositories/i_routine_repository.dart';
 import 'package:flutter_app/domain/services/i_connectivity_service.dart';
 
 class RemoteRoutineRepository implements IRoutineRepository {
-  final RoutineApiClient apiClient;
-  final HiveRoutineRepository localCache;
+  final IRoutineApiClient apiClient;
+  final IRoutineCache localCache;
   final IConnectivityService connectivityService;
   final Map<String, String> _localToRemoteId = {};
 
@@ -43,7 +43,7 @@ class RemoteRoutineRepository implements IRoutineRepository {
   }
 
   @override
-  Future<void> addRoutine(Routine routine) async {
+  Future<Routine> addRoutine(Routine routine) async {
     await _ensureOnline('Cannot add routines while offline.');
     final created = await apiClient.createRoutine(
       RoutineDto.fromDomain(routine),
@@ -51,16 +51,19 @@ class RemoteRoutineRepository implements IRoutineRepository {
     final domainRoutine = created.toDomain();
     _localToRemoteId[routine.id] = domainRoutine.id;
     await localCache.addRoutine(domainRoutine);
+    return domainRoutine;
   }
 
   @override
-  Future<void> updateRoutine(Routine routine) async {
+  Future<Routine> updateRoutine(Routine routine) async {
     await _ensureOnline('Cannot update routines while offline.');
     final remoteId = _resolveRemoteId(routine.id);
     final updated = await apiClient.updateRoutine(
       RoutineDto.fromDomain(routine.copyWith(id: remoteId)),
     );
-    await localCache.updateRoutine(updated.toDomain());
+    final domainRoutine = updated.toDomain();
+    await localCache.updateRoutine(domainRoutine);
+    return domainRoutine;
   }
 
   @override

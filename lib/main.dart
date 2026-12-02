@@ -1,9 +1,11 @@
 import 'package:flutter_app/data/adapters/routine_adapter.dart';
 import 'package:flutter_app/data/adapters/user_adapter.dart';
 import 'package:flutter_app/data/network/dio_client_factory.dart';
+import 'package:flutter_app/data/network/i_routine_api_client.dart';
 import 'package:flutter_app/data/network/routine_api_client.dart';
 import 'package:flutter_app/data/repositories/hive_routine_repository.dart';
 import 'package:flutter_app/data/repositories/hive_user_repository.dart';
+import 'package:flutter_app/data/repositories/i_routine_cache.dart';
 import 'package:flutter_app/data/repositories/remote_routine_repository.dart';
 import 'package:flutter_app/data/services/connectivity_service.dart';
 import 'package:flutter_app/data/services/mqtt_service.dart';
@@ -32,8 +34,8 @@ Future<void> main() async {
   final IUserRepository userRepository = HiveUserRepository(usersBox);
   final IConnectivityService connectivityService = ConnectivityService();
   final dio = DioClientFactory.create();
-  final routineApiClient = RoutineApiClient(dio);
-  final localRoutineCache = HiveRoutineRepository(routinesBox);
+  final IRoutineApiClient routineApiClient = RoutineApiClient(dio);
+  final IRoutineCache localRoutineCache = HiveRoutineRepository(routinesBox);
   final IRoutineRepository routineRepository = RemoteRoutineRepository(
     apiClient: routineApiClient,
     localCache: localRoutineCache,

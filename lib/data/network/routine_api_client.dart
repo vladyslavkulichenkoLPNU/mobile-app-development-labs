@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_app/data/models/routine_dto.dart';
 import 'package:flutter_app/data/network/api_error_mapper.dart';
+import 'package:flutter_app/data/network/i_routine_api_client.dart';
+import 'package:flutter_app/domain/exceptions/api_exception.dart';
 
-class RoutineApiClient {
+class RoutineApiClient implements IRoutineApiClient {
   static const String routinesPath = '/routines';
 
   final Dio _dio;
@@ -23,6 +25,15 @@ class RoutineApiClient {
     return RoutineDto.fromJson(data);
   }
 
+  String _routinePathById(String id) {
+    final trimmedId = id.trim();
+    if (trimmedId.isEmpty) {
+      throw const ApiException('Routine id must not be empty.');
+    }
+    return '$routinesPath/${Uri.encodeComponent(trimmedId)}';
+  }
+
+  @override
   Future<List<RoutineDto>> fetchRoutines() async {
     try {
       final response = await _dio.get<dynamic>(routinesPath);
@@ -39,6 +50,7 @@ class RoutineApiClient {
     }
   }
 
+  @override
   Future<RoutineDto> createRoutine(RoutineDto routine) async {
     try {
       final response = await _dio.post<dynamic>(
@@ -52,10 +64,11 @@ class RoutineApiClient {
     }
   }
 
+  @override
   Future<RoutineDto> updateRoutine(RoutineDto routine) async {
     try {
       final response = await _dio.put<dynamic>(
-        '$routinesPath/${routine.id}',
+        _routinePathById(routine.id),
         data: routine.toJson(),
       );
       _ensureSuccessStatus(response);
@@ -65,9 +78,10 @@ class RoutineApiClient {
     }
   }
 
+  @override
   Future<void> deleteRoutine(String id) async {
     try {
-      final response = await _dio.delete<dynamic>('$routinesPath/$id');
+      final response = await _dio.delete<dynamic>(_routinePathById(id));
       _ensureSuccessStatus(response);
     } catch (error) {
       throw ApiErrorMapper.fromError(error);

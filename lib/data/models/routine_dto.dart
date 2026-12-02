@@ -26,15 +26,30 @@ class RoutineDto {
     final rawSubtitle = json['subtitle'];
     final rawIcon = json['icon'];
     final rawActive = json['isActive'];
+    if (rawActive != null && rawActive is! bool) {
+      throw const FormatException('Invalid routine isActive flag.');
+    }
 
     return RoutineDto(
-      id: (json['id'] ?? '').toString(),
-      time: rawTime is String ? rawTime : '',
-      title: rawTitle,
-      subtitle: rawSubtitle is String ? rawSubtitle : '',
-      icon: rawIcon is String && rawIcon.isNotEmpty ? rawIcon : 'device_hub',
-      isActive: rawActive is! bool || rawActive,
+      id: _parseId(json['id']),
+      time: rawTime is String ? rawTime.trim() : '',
+      title: rawTitle.trim(),
+      subtitle: rawSubtitle is String ? rawSubtitle.trim() : '',
+      icon: rawIcon is String && rawIcon.trim().isNotEmpty
+          ? rawIcon.trim()
+          : 'device_hub',
+      isActive: rawActive as bool? ?? true,
     );
+  }
+
+  static String _parseId(Object? rawId) {
+    if (rawId is String) {
+      final trimmed = rawId.trim();
+      if (trimmed.isNotEmpty) return trimmed;
+    } else if (rawId is int) {
+      return rawId.toString();
+    }
+    throw const FormatException('Missing or invalid routine id.');
   }
 
   factory RoutineDto.fromDomain(Routine routine) {

@@ -73,20 +73,22 @@ class RoutinesController extends ChangeNotifier {
 
   Future<void> addRoutine(Routine routine) {
     return _runMutation(() async {
-      await routineRepository.addRoutine(routine);
+      final created = await routineRepository.addRoutine(routine);
       if (_isDisposed) return;
-      _routines.add(routine);
+      _routines.add(created);
       _publishCachedRoutines();
     });
   }
 
   Future<void> updateRoutine(Routine updated) {
     return _runMutation(() async {
-      await routineRepository.updateRoutine(updated);
+      final saved = await routineRepository.updateRoutine(updated);
       if (_isDisposed) return;
-      final index = _routines.indexWhere((item) => item.id == updated.id);
+      final index = _routines.indexWhere(
+        (item) => item.id == updated.id || item.id == saved.id,
+      );
       if (index != -1) {
-        _routines[index] = updated;
+        _routines[index] = saved;
         _publishCachedRoutines();
       }
     });

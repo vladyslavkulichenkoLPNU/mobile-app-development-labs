@@ -60,8 +60,9 @@ void main() {
       when(() => mockRoutineBox.put(any<dynamic>(), any<Routine>()))
           .thenAnswer((_) async {});
 
-      await routineRepository.addRoutine(testRoutine);
+      final added = await routineRepository.addRoutine(testRoutine);
 
+      expect(added, testRoutine);
       verify(() => mockRoutineBox.put(testRoutine.id, testRoutine)).called(1);
     });
   });
@@ -89,8 +90,9 @@ void main() {
       when(() => mockRoutineBox.put(any<dynamic>(), any<Routine>()))
           .thenAnswer((_) async {});
 
-      await routineRepository.updateRoutine(testRoutine);
+      final updated = await routineRepository.updateRoutine(testRoutine);
 
+      expect(updated, testRoutine);
       verify(() => mockRoutineBox.containsKey(testRoutine.id)).called(1);
       verify(() => mockRoutineBox.put(testRoutine.id, testRoutine)).called(1);
     });
@@ -102,8 +104,9 @@ void main() {
       when(() => mockRoutineBox.put(any<dynamic>(), any<Routine>()))
           .thenAnswer((_) async {});
 
-      await routineRepository.updateRoutine(legacyRoutine);
+      final updated = await routineRepository.updateRoutine(legacyRoutine);
 
+      expect(updated, legacyRoutine);
       verify(() => mockRoutineBox.put(42, legacyRoutine)).called(1);
     });
 
@@ -114,8 +117,9 @@ void main() {
       when(() => mockRoutineBox.put(any<dynamic>(), any<Routine>()))
           .thenAnswer((_) async {});
 
-      await routineRepository.updateRoutine(missingRoutine);
+      final updated = await routineRepository.updateRoutine(missingRoutine);
 
+      expect(updated, missingRoutine);
       verify(() => mockRoutineBox.put('42', missingRoutine)).called(1);
     });
   });

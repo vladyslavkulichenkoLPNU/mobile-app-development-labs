@@ -82,8 +82,9 @@ void main() {
     testWidgets('Toggles routine active switch and persists update', (
       WidgetTester tester,
     ) async {
-      when(() => mockRoutineRepository.updateRoutine(any()))
-          .thenAnswer((_) async {});
+      when(() => mockRoutineRepository.updateRoutine(any())).thenAnswer(
+        (invocation) async => invocation.positionalArguments.single as Routine,
+      );
 
       await pumpHomeScreen(tester, routines: const [testRoutine]);
       await tester.tap(find.byType(Switch));
@@ -123,8 +124,9 @@ void main() {
     testWidgets('Creates routine using time picker and appends it to list', (
       WidgetTester tester,
     ) async {
-      when(() => mockRoutineRepository.addRoutine(any()))
-          .thenAnswer((_) async {});
+      when(() => mockRoutineRepository.addRoutine(any())).thenAnswer(
+        (invocation) async => invocation.positionalArguments.single as Routine,
+      );
 
       await pumpHomeScreen(tester);
 
@@ -166,8 +168,9 @@ void main() {
     testWidgets('Edits an existing routine and updates UI', (
       WidgetTester tester,
     ) async {
-      when(() => mockRoutineRepository.updateRoutine(any()))
-          .thenAnswer((_) async {});
+      when(() => mockRoutineRepository.updateRoutine(any())).thenAnswer(
+        (invocation) async => invocation.positionalArguments.single as Routine,
+      );
 
       await pumpHomeScreen(tester, routines: const [testRoutine]);
 

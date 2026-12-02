@@ -1,6 +1,6 @@
 import 'package:flutter_app/data/models/routine_dto.dart';
-import 'package:flutter_app/data/network/routine_api_client.dart';
-import 'package:flutter_app/data/repositories/hive_routine_repository.dart';
+import 'package:flutter_app/data/network/i_routine_api_client.dart';
+import 'package:flutter_app/data/repositories/i_routine_cache.dart';
 import 'package:flutter_app/data/repositories/remote_routine_repository.dart';
 import 'package:flutter_app/domain/exceptions/api_exception.dart';
 import 'package:flutter_app/domain/models/routine.dart';
@@ -9,15 +9,15 @@ import 'package:mocktail/mocktail.dart';
 
 import 'helpers/mocks.dart';
 
-class MockRoutineApiClient extends Mock implements RoutineApiClient {}
+class MockRoutineApiClient extends Mock implements IRoutineApiClient {}
 
-class MockHiveRoutineRepository extends Mock implements HiveRoutineRepository {}
+class MockRoutineCache extends Mock implements IRoutineCache {}
 
 class FakeRoutineDto extends Fake implements RoutineDto {}
 
 void main() {
   late MockRoutineApiClient mockApiClient;
-  late MockHiveRoutineRepository mockLocalCache;
+  late MockRoutineCache mockLocalCache;
   late MockConnectivityService mockConnectivityService;
   late RemoteRoutineRepository repository;
 
@@ -38,7 +38,7 @@ void main() {
 
   setUp(() {
     mockApiClient = MockRoutineApiClient();
-    mockLocalCache = MockHiveRoutineRepository();
+    mockLocalCache = MockRoutineCache();
     mockConnectivityService = MockConnectivityService();
     repository = RemoteRoutineRepository(
       apiClient: mockApiClient,
@@ -168,20 +168,29 @@ void main() {
         when(() => mockApiClient.updateRoutine(any()))
             .thenAnswer((_) async => serverUpdated);
         when(() => mockApiClient.deleteRoutine(any())).thenAnswer((_) async {});
-        when(() => mockLocalCache.addRoutine(any())).thenAnswer((_) async {});
-        when(() => mockLocalCache.updateRoutine(any()))
-            .thenAnswer((_) async {});
+        when(() => mockLocalCache.addRoutine(any())).thenAnswer(
+          (invocation) async =>
+              invocation.positionalArguments.single as Routine,
+        );
+        when(() => mockLocalCache.updateRoutine(any())).thenAnswer(
+          (invocation) async =>
+              invocation.positionalArguments.single as Routine,
+        );
         when(() => mockLocalCache.deleteRoutine(any()))
             .thenAnswer((_) async {});
 
-        await repository.addRoutine(localDraft);
+        final added = await repository.addRoutine(localDraft);
+        expect(added, serverCreated.toDomain());
         verify(
           () => mockLocalCache.addRoutine(
             any(that: isA<Routine>().having((r) => r.id, 'id', '99')),
           ),
         ).called(1);
 
-        await repository.updateRoutine(localDraft.copyWith(isActive: false));
+        final updated = await repository.updateRoutine(
+          localDraft.copyWith(isActive: false),
+        );
+        expect(updated, serverUpdated.toDomain());
         verify(
           () => mockApiClient.updateRoutine(
             any(

@@ -34,9 +34,12 @@ void main() {
     test(
       'applies safe defaults when optional fields are missing or invalid',
       () {
-        final dto = RoutineDto.fromJson({'title': 'Minimal Routine'});
+        final dto = RoutineDto.fromJson({
+          'id': '1',
+          'title': '  Minimal Routine  ',
+        });
 
-        expect(dto.id, '');
+        expect(dto.id, '1');
         expect(dto.time, '');
         expect(dto.title, 'Minimal Routine');
         expect(dto.subtitle, '');
@@ -45,13 +48,74 @@ void main() {
       },
     );
 
-    test('throws FormatException when title is missing or blank', () {
-      expect(() => RoutineDto.fromJson({}), throwsFormatException);
+    test('trims optional string fields when present', () {
+      final dto = RoutineDto.fromJson({
+        'id': '  5 ',
+        'time': ' 07:00 AM ',
+        'title': ' Wakeup ',
+        'subtitle': ' Coffee ON ',
+        'icon': ' wb_sunny ',
+      });
+
+      expect(dto.id, '5');
+      expect(dto.time, '07:00 AM');
+      expect(dto.title, 'Wakeup');
+      expect(dto.subtitle, 'Coffee ON');
+      expect(dto.icon, 'wb_sunny');
+    });
+
+    test('throws FormatException when id is missing, blank, or invalid', () {
       expect(
-        () => RoutineDto.fromJson({'title': '   '}),
+        () => RoutineDto.fromJson({'title': 'Valid'}),
         throwsFormatException,
       );
-      expect(() => RoutineDto.fromJson({'title': 123}), throwsFormatException);
+      expect(
+        () => RoutineDto.fromJson({'id': null, 'title': 'Valid'}),
+        throwsFormatException,
+      );
+      expect(
+        () => RoutineDto.fromJson({'id': '   ', 'title': 'Valid'}),
+        throwsFormatException,
+      );
+      expect(
+        () => RoutineDto.fromJson({'id': true, 'title': 'Valid'}),
+        throwsFormatException,
+      );
+      expect(
+        () => RoutineDto.fromJson({'id': 3.14, 'title': 'Valid'}),
+        throwsFormatException,
+      );
+    });
+
+    test('throws FormatException when title is missing or blank', () {
+      expect(() => RoutineDto.fromJson({'id': '1'}), throwsFormatException);
+      expect(
+        () => RoutineDto.fromJson({'id': '1', 'title': '   '}),
+        throwsFormatException,
+      );
+      expect(
+        () => RoutineDto.fromJson({'id': '1', 'title': 123}),
+        throwsFormatException,
+      );
+    });
+
+    test('throws FormatException when isActive is not a boolean', () {
+      expect(
+        () => RoutineDto.fromJson({
+          'id': '1',
+          'title': 'Valid',
+          'isActive': 'false',
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => RoutineDto.fromJson({'id': '1', 'title': 'Valid', 'isActive': 0}),
+        throwsFormatException,
+      );
+      expect(
+        () => RoutineDto.fromJson({'id': '1', 'title': 'Valid', 'isActive': 1}),
+        throwsFormatException,
+      );
     });
 
     test('serializes toJson with optional id', () {

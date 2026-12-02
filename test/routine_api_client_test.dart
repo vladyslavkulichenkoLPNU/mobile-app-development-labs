@@ -237,5 +237,73 @@ void main() {
         );
       },
     );
+
+    test(
+      'rejects empty or blank id on updateRoutine and deleteRoutine',
+      () async {
+        const blankDto = RoutineDto(
+          id: '   ',
+          time: '07:00 AM',
+          title: 'Morning Wakeup',
+          subtitle: 'Coffee ON',
+          icon: 'wb_sunny',
+          isActive: true,
+        );
+
+        await expectLater(
+          client.updateRoutine(blankDto),
+          throwsA(isA<ApiException>()),
+        );
+        await expectLater(
+          client.deleteRoutine(''),
+          throwsA(isA<ApiException>()),
+        );
+
+        verifyNever(
+          () => mockDio.put<dynamic>(any(), data: any(named: 'data')),
+        );
+        verifyNever(() => mockDio.delete<dynamic>(any()));
+      },
+    );
+
+    test(
+      'URL-encodes special characters in routine id for update and delete',
+      () async {
+        const specialId = 'a/b?x=1';
+        const encodedPath = '/routines/a%2Fb%3Fx%3D1';
+        const specialDto = RoutineDto(
+          id: specialId,
+          time: '07:00 AM',
+          title: 'Morning Wakeup',
+          subtitle: 'Coffee ON',
+          icon: 'wb_sunny',
+          isActive: true,
+        );
+
+        when(() => mockDio.put<dynamic>(encodedPath, data: specialDto.toJson()))
+            .thenAnswer(
+              (_) async => Response<dynamic>(
+                requestOptions: requestOptions,
+                statusCode: 200,
+                data: specialDto.toJson(includeId: true),
+              ),
+            );
+        when(() => mockDio.delete<dynamic>(encodedPath)).thenAnswer(
+          (_) async => Response<dynamic>(
+            requestOptions: requestOptions,
+            statusCode: 200,
+          ),
+        );
+
+        final updated = await client.updateRoutine(specialDto);
+        await client.deleteRoutine(specialId);
+
+        expect(updated.id, specialId);
+        verify(
+          () => mockDio.put<dynamic>(encodedPath, data: specialDto.toJson()),
+        ).called(1);
+        verify(() => mockDio.delete<dynamic>(encodedPath)).called(1);
+      },
+    );
   });
 }
