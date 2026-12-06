@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_app/domain/exceptions/api_exception.dart';
 import 'package:flutter_app/domain/models/routine.dart';
 import 'package:flutter_app/domain/models/sensor_reading.dart';
 import 'package:flutter_app/ui/screens/home_screen.dart';
@@ -81,8 +82,9 @@ void main() {
     testWidgets('Toggles routine active switch and persists update', (
       WidgetTester tester,
     ) async {
-      when(() => mockRoutineRepository.updateRoutine(any()))
-          .thenAnswer((_) async {});
+      when(() => mockRoutineRepository.updateRoutine(any())).thenAnswer(
+        (invocation) async => invocation.positionalArguments.single as Routine,
+      );
 
       await pumpHomeScreen(tester, routines: const [testRoutine]);
       await tester.tap(find.byType(Switch));
@@ -122,8 +124,9 @@ void main() {
     testWidgets('Creates routine using time picker and appends it to list', (
       WidgetTester tester,
     ) async {
-      when(() => mockRoutineRepository.addRoutine(any()))
-          .thenAnswer((_) async {});
+      when(() => mockRoutineRepository.addRoutine(any())).thenAnswer(
+        (invocation) async => invocation.positionalArguments.single as Routine,
+      );
 
       await pumpHomeScreen(tester);
 
@@ -165,8 +168,9 @@ void main() {
     testWidgets('Edits an existing routine and updates UI', (
       WidgetTester tester,
     ) async {
-      when(() => mockRoutineRepository.updateRoutine(any()))
-          .thenAnswer((_) async {});
+      when(() => mockRoutineRepository.updateRoutine(any())).thenAnswer(
+        (invocation) async => invocation.positionalArguments.single as Routine,
+      );
 
       await pumpHomeScreen(tester, routines: const [testRoutine]);
 
@@ -465,6 +469,174 @@ void main() {
       expect(connectivityController.hasListener, isFalse);
       expect(statusController.hasListener, isFalse);
       expect(readingController.hasListener, isFalse);
+    });
+
+    testWidgets('Shows loading indicator while routines future is pending', (
+      WidgetTester tester,
+    ) async {
+      final completer = Completer<List<Routine>>();
+      when(() => mockRoutineRepository.getAllRoutines())
+          .thenAnswer((_) => completer.future);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(
+            routineRepository: mockRoutineRepository,
+            connectivityService: mockConnectivityService,
+            mqttService: mockMqttService,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      completer.complete(const [testRoutine]);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('07:00 AM - Morning Wakeup'), findsOneWidget);
+    });
+
+    testWidgets('Shows error view on load failure and retries successfully', (
+      WidgetTester tester,
+    ) async {
+      var attempts = 0;
+      when(() => mockRoutineRepository.getAllRoutines()).thenAnswer((_) async {
+        attempts++;
+        if (attempts == 1) {
+          throw const ApiException('Server error (500).');
+        }
+        return const [testRoutine];
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(
+            routineRepository: mockRoutineRepository,
+            connectivityService: mockConnectivityService,
+            mqttService: mockMqttService,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Server error (500).'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('07:00 AM - Morning Wakeup'), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
+    });
+
+    testWidgets('Shows SnackBar when toggling routine fails', (
+      WidgetTester tester,
+    ) async {
+      when(
+        () => mockRoutineRepository.updateRoutine(any()),
+      ).thenThrow(const ApiException('Cannot update routines while offline.'));
+
+      await pumpHomeScreen(tester, routines: const [testRoutine]);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Cannot update routines while offline.'),
+        findsOneWidget,
+      );
+      final switchWidget = tester.widget<Switch>(find.byType(Switch));
+      expect(switchWidget.value, isTrue);
+    });
+
+    testWidgets(
+      'Auto-refreshes routines when connectivity recovers from offline',
+      (WidgetTester tester) async {
+        final connectivityController = StreamController<bool>.broadcast();
+        addTearDown(connectivityController.close);
+        when(() => mockConnectivityService.hasConnection())
+            .thenAnswer((_) async => false);
+        when(() => mockConnectivityService.onConnectivityChanged)
+            .thenAnswer((_) => connectivityController.stream);
+
+        const refreshedRoutine = Routine(
+          id: '2',
+          time: '09:00 AM',
+          title: 'Synced Routine',
+          subtitle: 'Server Synced',
+          icon: 'device_hub',
+        );
+        var fetchCount = 0;
+        when(() => mockRoutineRepository.getAllRoutines())
+            .thenAnswer((_) async {
+              fetchCount++;
+              return fetchCount == 1
+                  ? const [testRoutine]
+                  : const [refreshedRoutine];
+            });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: HomeScreen(
+              routineRepository: mockRoutineRepository,
+              connectivityService: mockConnectivityService,
+              mqttService: mockMqttService,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('07:00 AM - Morning Wakeup'), findsOneWidget);
+
+        connectivityController.add(true);
+        await tester.pumpAndSettle();
+
+        expect(fetchCount, 2);
+        expect(find.text('09:00 AM - Synced Routine'), findsOneWidget);
+        expect(find.text('07:00 AM - Morning Wakeup'), findsNothing);
+
+        connectivityController.add(true);
+        await tester.pumpAndSettle();
+        expect(fetchCount, 2);
+      },
+    );
+
+    testWidgets('Pull-to-refresh reloads routines from repository', (
+      WidgetTester tester,
+    ) async {
+      const refreshedRoutine = Routine(
+        id: '2',
+        time: '09:00 AM',
+        title: 'Refreshed Routine',
+        subtitle: 'Updated from Server',
+        icon: 'device_hub',
+      );
+      var fetchCount = 0;
+      when(() => mockRoutineRepository.getAllRoutines()).thenAnswer((_) async {
+        fetchCount++;
+        return fetchCount == 1 ? const [testRoutine] : const [refreshedRoutine];
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(
+            routineRepository: mockRoutineRepository,
+            connectivityService: mockConnectivityService,
+            mqttService: mockMqttService,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('07:00 AM - Morning Wakeup'), findsOneWidget);
+
+      await tester.fling(find.byType(ListView), const Offset(0, 300), 1000);
+      await tester.pumpAndSettle();
+
+      expect(fetchCount, 2);
+      expect(find.text('09:00 AM - Refreshed Routine'), findsOneWidget);
+      expect(find.text('07:00 AM - Morning Wakeup'), findsNothing);
     });
   });
 }
