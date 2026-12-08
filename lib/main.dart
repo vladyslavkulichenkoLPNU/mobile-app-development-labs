@@ -3,11 +3,7 @@ import 'package:flutter_app/domain/repositories/i_routine_repository.dart';
 import 'package:flutter_app/domain/repositories/i_user_repository.dart';
 import 'package:flutter_app/domain/services/i_connectivity_service.dart';
 import 'package:flutter_app/domain/services/i_mqtt_service.dart';
-import 'package:flutter_app/ui/screens/home_screen.dart';
-import 'package:flutter_app/ui/screens/login_screen.dart';
-import 'package:flutter_app/ui/screens/registration_screen.dart';
-import 'package:flutter_app/ui/screens/starting_screen.dart';
-import 'package:flutter_app/ui/screens/user_profile_screen.dart';
+import 'package:flutter_app/routing/app_routes.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> main() async {
@@ -53,24 +49,12 @@ class SmartSyncApp extends StatelessWidget {
         useMaterial3: true,
       ),
       initialRoute: initialRoute,
-      routes: {
-        '/': (context) => const StartingScreen(),
-        '/login': (context) => LoginScreen(
-          authRepository: userRepository,
-          connectivityService: connectivityService,
-        ),
-        '/register': (context) =>
-            RegistrationScreen(authRepository: userRepository),
-        '/dashboard': (context) => HomeScreen(
-          routineRepository: routineRepository,
-          connectivityService: connectivityService,
-          mqttService: mqttService,
-        ),
-        '/profile': (context) => UserProfileScreen(
-          authRepository: userRepository,
-          mqttService: mqttService,
-        ),
-      },
+      routes: buildAppRoutes(
+        userRepository: userRepository,
+        routineRepository: routineRepository,
+        connectivityService: connectivityService,
+        mqttService: mqttService,
+      ),
     );
   }
 }
