@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter_app/logic/auth/auth_cubit.dart';
 import 'package:flutter_app/ui/screens/login_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -23,11 +25,14 @@ void main() {
       MaterialApp(
         initialRoute: '/login',
         routes: {
-          '/login': (context) => LoginScreen(
-            authRepository: mockAuthRepository,
-            connectivityService: mockConnectivityService,
+          '/login': (_) => BlocProvider<AuthCubit>(
+            create: (_) => AuthCubit(
+              userRepository: mockAuthRepository,
+              connectivityService: mockConnectivityService,
+            ),
+            child: const LoginScreen(),
           ),
-          '/dashboard': (context) => const Scaffold(body: Text('Dashboard')),
+          '/dashboard': (_) => const Scaffold(body: Text('Dashboard')),
         },
       ),
     );
@@ -114,7 +119,7 @@ void main() {
 
       await pumpLoginScreen(tester);
       await submitLogin(tester, email: 'user@example.com', password: '1234');
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(
         find.text('No internet connection. Please connect to log in.'),

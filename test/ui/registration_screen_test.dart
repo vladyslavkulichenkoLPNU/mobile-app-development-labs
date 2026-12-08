@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter_app/logic/auth/auth_cubit.dart';
 import 'package:flutter_app/ui/screens/registration_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -9,9 +11,13 @@ import '../helpers/mocks.dart';
 
 void main() {
   late MockAuthRepository mockAuthRepository;
+  late MockConnectivityService mockConnectivityService;
 
   setUp(() {
     mockAuthRepository = MockAuthRepository();
+    mockConnectivityService = MockConnectivityService();
+    when(() => mockConnectivityService.hasConnection())
+        .thenAnswer((_) async => true);
   });
 
   Future<void> pumpRegistrationScreen(WidgetTester tester) async {
@@ -19,9 +25,14 @@ void main() {
       MaterialApp(
         initialRoute: '/register',
         routes: {
-          '/register': (context) =>
-              RegistrationScreen(authRepository: mockAuthRepository),
-          '/dashboard': (context) => const Scaffold(body: Text('Dashboard')),
+          '/register': (_) => BlocProvider<AuthCubit>(
+            create: (_) => AuthCubit(
+              userRepository: mockAuthRepository,
+              connectivityService: mockConnectivityService,
+            ),
+            child: const RegistrationScreen(),
+          ),
+          '/dashboard': (_) => const Scaffold(body: Text('Dashboard')),
         },
       ),
     );

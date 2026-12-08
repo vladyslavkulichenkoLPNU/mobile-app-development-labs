@@ -1,7 +1,14 @@
+import 'package:flutter_app/di/service_locator.dart';
 import 'package:flutter_app/domain/models/routine.dart';
+import 'package:flutter_app/domain/repositories/i_routine_repository.dart';
+import 'package:flutter_app/domain/repositories/i_user_repository.dart';
+import 'package:flutter_app/domain/services/i_connectivity_service.dart';
+import 'package:flutter_app/domain/services/i_mqtt_service.dart';
+import 'package:flutter_app/logic/auth/auth_cubit.dart';
 import 'package:flutter_app/main.dart';
 import 'package:flutter_app/ui/screens/login_screen.dart';
 import 'package:flutter_app/ui/screens/registration_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -14,32 +21,51 @@ void main() {
   late MockConnectivityService mockConnectivityService;
   late MockMqttService mockMqttService;
 
-  setUp(() {
+  setUp(() async {
+    await sl.reset();
     mockAuthRepository = MockAuthRepository();
     mockRoutineRepository = MockRoutineRepository();
     mockConnectivityService = MockConnectivityService();
     mockMqttService = MockMqttService();
+
     when(() => mockConnectivityService.hasConnection())
         .thenAnswer((_) async => true);
     when(() => mockConnectivityService.onConnectivityChanged)
         .thenAnswer((_) => const Stream<bool>.empty());
     stubMockMqttService(mockMqttService);
+
+    sl
+      ..registerSingleton<IUserRepository>(mockAuthRepository)
+      ..registerSingleton<IRoutineRepository>(mockRoutineRepository)
+      ..registerSingleton<IConnectivityService>(mockConnectivityService)
+      ..registerSingleton<IMqttService>(mockMqttService);
+  });
+
+  tearDown(() async {
+    await sl.reset();
   });
 
   group('Navigation Tests', () {
     testWidgets('Navigates from Login to Register and back', (
       WidgetTester tester,
     ) async {
+      AuthCubit createAuthCubit(BuildContext _) => AuthCubit(
+        userRepository: mockAuthRepository,
+        connectivityService: mockConnectivityService,
+      );
+
       await tester.pumpWidget(
         MaterialApp(
           initialRoute: '/login',
           routes: {
-            '/login': (context) => LoginScreen(
-              authRepository: mockAuthRepository,
-              connectivityService: mockConnectivityService,
+            '/login': (_) => BlocProvider<AuthCubit>(
+              create: createAuthCubit,
+              child: const LoginScreen(),
             ),
-            '/register': (context) =>
-                RegistrationScreen(authRepository: mockAuthRepository),
+            '/register': (_) => BlocProvider<AuthCubit>(
+              create: createAuthCubit,
+              child: const RegistrationScreen(),
+            ),
           },
         ),
       );
@@ -62,15 +88,7 @@ void main() {
     testWidgets('Renders StartingScreen when initialRoute is root', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(
-        SmartSyncApp(
-          userRepository: mockAuthRepository,
-          routineRepository: mockRoutineRepository,
-          connectivityService: mockConnectivityService,
-          mqttService: mockMqttService,
-          initialRoute: '/',
-        ),
-      );
+      await tester.pumpWidget(const SmartSyncApp(initialRoute: '/'));
       await tester.pumpAndSettle();
 
       expect(find.text('Smart Sync Hub'), findsOneWidget);
@@ -93,15 +111,7 @@ void main() {
         ],
       );
 
-      await tester.pumpWidget(
-        SmartSyncApp(
-          userRepository: mockAuthRepository,
-          routineRepository: mockRoutineRepository,
-          connectivityService: mockConnectivityService,
-          mqttService: mockMqttService,
-          initialRoute: '/dashboard',
-        ),
-      );
+      await tester.pumpWidget(const SmartSyncApp(initialRoute: '/dashboard'));
       await tester.pumpAndSettle();
 
       expect(find.text('My IoT Routines'), findsOneWidget);
@@ -126,15 +136,7 @@ void main() {
           ],
         );
 
-        await tester.pumpWidget(
-          SmartSyncApp(
-            userRepository: mockAuthRepository,
-            routineRepository: mockRoutineRepository,
-            connectivityService: mockConnectivityService,
-            mqttService: mockMqttService,
-            initialRoute: '/dashboard',
-          ),
-        );
+        await tester.pumpWidget(const SmartSyncApp(initialRoute: '/dashboard'));
         await tester.pumpAndSettle();
 
         expect(

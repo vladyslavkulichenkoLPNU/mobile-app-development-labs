@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:flutter_app/domain/exceptions/api_exception.dart';
 import 'package:flutter_app/domain/models/routine.dart';
 import 'package:flutter_app/domain/models/sensor_reading.dart';
+import 'package:flutter_app/logic/home_tab/home_tab_cubit.dart';
+import 'package:flutter_app/logic/monitoring/monitoring_cubit.dart';
+import 'package:flutter_app/logic/routines/routines_cubit.dart';
 import 'package:flutter_app/ui/screens/home_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -30,6 +34,26 @@ void main() {
     stubMockMqttService(mockMqttService);
   });
 
+  Widget buildHomeScreen() {
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<RoutinesCubit>(
+          create: (_) =>
+              RoutinesCubit(routineRepository: mockRoutineRepository)
+                ..loadRoutines(),
+        ),
+        BlocProvider<MonitoringCubit>(
+          create: (_) => MonitoringCubit(
+            connectivityService: mockConnectivityService,
+            mqttService: mockMqttService,
+          )..init(),
+        ),
+        BlocProvider<HomeTabCubit>(create: (_) => HomeTabCubit()),
+      ],
+      child: const HomeScreen(),
+    );
+  }
+
   Future<void> pumpHomeScreen(
     WidgetTester tester, {
     List<Routine> routines = const [],
@@ -37,15 +61,7 @@ void main() {
     when(() => mockRoutineRepository.getAllRoutines())
         .thenAnswer((_) async => routines);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: HomeScreen(
-          routineRepository: mockRoutineRepository,
-          connectivityService: mockConnectivityService,
-          mqttService: mockMqttService,
-        ),
-      ),
-    );
+    await tester.pumpWidget(MaterialApp(home: buildHomeScreen()));
     await tester.pumpAndSettle();
   }
 
@@ -478,15 +494,7 @@ void main() {
       when(() => mockRoutineRepository.getAllRoutines())
           .thenAnswer((_) => completer.future);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: HomeScreen(
-            routineRepository: mockRoutineRepository,
-            connectivityService: mockConnectivityService,
-            mqttService: mockMqttService,
-          ),
-        ),
-      );
+      await tester.pumpWidget(MaterialApp(home: buildHomeScreen()));
       await tester.pump();
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -510,15 +518,7 @@ void main() {
         return const [testRoutine];
       });
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: HomeScreen(
-            routineRepository: mockRoutineRepository,
-            connectivityService: mockConnectivityService,
-            mqttService: mockMqttService,
-          ),
-        ),
-      );
+      await tester.pumpWidget(MaterialApp(home: buildHomeScreen()));
       await tester.pumpAndSettle();
 
       expect(find.text('Server error (500).'), findsOneWidget);
@@ -576,15 +576,7 @@ void main() {
                   : const [refreshedRoutine];
             });
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: HomeScreen(
-              routineRepository: mockRoutineRepository,
-              connectivityService: mockConnectivityService,
-              mqttService: mockMqttService,
-            ),
-          ),
-        );
+        await tester.pumpWidget(MaterialApp(home: buildHomeScreen()));
         await tester.pumpAndSettle();
 
         expect(find.text('07:00 AM - Morning Wakeup'), findsOneWidget);
@@ -618,15 +610,7 @@ void main() {
         return fetchCount == 1 ? const [testRoutine] : const [refreshedRoutine];
       });
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: HomeScreen(
-            routineRepository: mockRoutineRepository,
-            connectivityService: mockConnectivityService,
-            mqttService: mockMqttService,
-          ),
-        ),
-      );
+      await tester.pumpWidget(MaterialApp(home: buildHomeScreen()));
       await tester.pumpAndSettle();
 
       expect(find.text('07:00 AM - Morning Wakeup'), findsOneWidget);

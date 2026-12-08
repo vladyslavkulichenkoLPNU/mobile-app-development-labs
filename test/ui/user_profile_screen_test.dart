@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_app/domain/exceptions/api_exception.dart';
 import 'package:flutter_app/domain/models/user.dart';
+import 'package:flutter_app/logic/profile/profile_cubit.dart';
 import 'package:flutter_app/ui/screens/user_profile_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -19,6 +21,16 @@ void main() {
     stubMockMqttService(mockMqttService);
   });
 
+  Widget buildProfileScreen() {
+    return BlocProvider<ProfileCubit>(
+      create: (_) => ProfileCubit(
+        userRepository: mockAuthRepository,
+        mqttService: mockMqttService,
+      )..loadProfile(),
+      child: const UserProfileScreen(),
+    );
+  }
+
   Future<void> pumpProfileScreen(WidgetTester tester, {User? user}) async {
     when(() => mockAuthRepository.getCurrentUser())
         .thenAnswer((_) async => user);
@@ -27,11 +39,8 @@ void main() {
       MaterialApp(
         initialRoute: '/profile',
         routes: {
-          '/': (context) => const Scaffold(body: Text('Start')),
-          '/profile': (context) => UserProfileScreen(
-            authRepository: mockAuthRepository,
-            mqttService: mockMqttService,
-          ),
+          '/': (_) => const Scaffold(body: Text('Start')),
+          '/profile': (_) => buildProfileScreen(),
         },
       ),
     );
@@ -101,14 +110,7 @@ void main() {
       when(() => mockAuthRepository.getCurrentUser())
           .thenAnswer((_) => completer.future);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: UserProfileScreen(
-            authRepository: mockAuthRepository,
-            mqttService: mockMqttService,
-          ),
-        ),
-      );
+      await tester.pumpWidget(MaterialApp(home: buildProfileScreen()));
       await tester.pump();
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -132,14 +134,7 @@ void main() {
         return testUser;
       });
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: UserProfileScreen(
-            authRepository: mockAuthRepository,
-            mqttService: mockMqttService,
-          ),
-        ),
-      );
+      await tester.pumpWidget(MaterialApp(home: buildProfileScreen()));
       await tester.pumpAndSettle();
 
       expect(find.text('Failed to load profile.'), findsOneWidget);
