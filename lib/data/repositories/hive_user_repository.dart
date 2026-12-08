@@ -1,7 +1,7 @@
 import 'package:flutter_app/data/security/password_hasher.dart';
 import 'package:flutter_app/domain/models/user.dart';
 import 'package:flutter_app/domain/repositories/i_user_repository.dart';
-import 'package:hive/hive.dart';
+import 'package:hive_ce/hive_ce.dart';
 
 class HiveUserRepository implements IUserRepository {
   static const String _sessionKey = '__current_session__';

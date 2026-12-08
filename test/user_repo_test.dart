@@ -2,7 +2,7 @@ import 'package:flutter_app/data/repositories/hive_user_repository.dart';
 import 'package:flutter_app/data/security/password_hasher.dart';
 import 'package:flutter_app/domain/models/user.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive/hive.dart';
+import 'package:hive_ce/hive_ce.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockUserBox extends Mock implements Box<User> {}

@@ -1,6 +1,6 @@
 import 'package:flutter_app/data/repositories/i_routine_cache.dart';
 import 'package:flutter_app/domain/models/routine.dart';
-import 'package:hive/hive.dart';
+import 'package:hive_ce/hive_ce.dart';
 
 class HiveRoutineRepository implements IRoutineCache {
   final Box<Routine> _routineBox;

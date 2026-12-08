@@ -17,7 +17,7 @@ import 'package:flutter_app/domain/repositories/i_user_repository.dart';
 import 'package:flutter_app/domain/services/i_connectivity_service.dart';
 import 'package:flutter_app/domain/services/i_mqtt_service.dart';
 import 'package:get_it/get_it.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 
 final GetIt sl = GetIt.instance;
 
