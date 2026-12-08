@@ -7,19 +7,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class RoutinesCubit extends Cubit<RoutinesState> {
   final IRoutineRepository _routineRepository;
 
+  List<Routine> _routines = const <Routine>[];
   int _stateVersion = 0;
   int _errorId = 0;
   bool _isMutating = false;
 
   RoutinesCubit({required this._routineRepository})
     : super(const RoutinesInitial());
-
-  List<Routine> get _currentRoutines {
-    return switch (state) {
-      RoutinesLoaded(:final routines) => routines,
-      _ => const <Routine>[],
-    };
-  }
 
   Future<void> loadRoutines({bool showLoading = true}) async {
     if (isClosed) return;
@@ -33,12 +27,8 @@ class RoutinesCubit extends Cubit<RoutinesState> {
       final fetched = await _routineRepository.getAllRoutines();
       if (isClosed || requestVersion != _stateVersion) return;
 
-      emit(
-        RoutinesLoaded(
-          routines: List<Routine>.unmodifiable(fetched),
-          isMutating: _isMutating,
-        ),
-      );
+      _routines = List<Routine>.unmodifiable(fetched);
+      emit(RoutinesLoaded(routines: _routines, isMutating: _isMutating));
     } catch (error) {
       if (isClosed || requestVersion != _stateVersion) return;
       final message = error is ApiException
@@ -57,14 +47,14 @@ class RoutinesCubit extends Cubit<RoutinesState> {
   Future<void> addRoutine(Routine routine) {
     return _runMutation(() async {
       final created = await _routineRepository.addRoutine(routine);
-      return [..._currentRoutines, created];
+      return [..._routines, created];
     });
   }
 
   Future<void> updateRoutine(Routine updated) {
     return _runMutation(() async {
       final saved = await _routineRepository.updateRoutine(updated);
-      final next = List<Routine>.of(_currentRoutines);
+      final next = List<Routine>.of(_routines);
       final index = next.indexWhere(
         (item) => item.id == updated.id || item.id == saved.id,
       );
@@ -78,7 +68,7 @@ class RoutinesCubit extends Cubit<RoutinesState> {
   Future<void> deleteRoutine(String id) {
     return _runMutation(() async {
       await _routineRepository.deleteRoutine(id);
-      return _currentRoutines.where((item) => item.id != id).toList();
+      return _routines.where((item) => item.id != id).toList();
     });
   }
 
@@ -87,7 +77,7 @@ class RoutinesCubit extends Cubit<RoutinesState> {
 
     _isMutating = true;
     if (state is RoutinesLoaded) {
-      emit(RoutinesLoaded(routines: _currentRoutines, isMutating: true));
+      emit(RoutinesLoaded(routines: _routines, isMutating: true));
     }
 
     try {
@@ -96,7 +86,8 @@ class RoutinesCubit extends Cubit<RoutinesState> {
 
       _stateVersion++;
       _isMutating = false;
-      emit(RoutinesLoaded(routines: List<Routine>.unmodifiable(next)));
+      _routines = List<Routine>.unmodifiable(next);
+      emit(RoutinesLoaded(routines: _routines));
     } catch (error) {
       if (isClosed) return;
 
@@ -106,7 +97,7 @@ class RoutinesCubit extends Cubit<RoutinesState> {
           : 'Operation failed. Please try again.';
       emit(
         RoutinesLoaded(
-          routines: _currentRoutines,
+          routines: _routines,
           actionError: message,
           actionErrorId: ++_errorId,
         ),
