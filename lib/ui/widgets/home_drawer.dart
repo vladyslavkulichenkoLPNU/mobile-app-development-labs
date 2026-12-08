@@ -1,6 +1,5 @@
+import 'package:flutter_app/logic/home_tab/home_tab.dart';
 import 'package:material_ui/material_ui.dart';
-
-enum HomeTab { routines, monitoring }
 
 class HomeDrawer extends StatelessWidget {
   final HomeTab selectedTab;

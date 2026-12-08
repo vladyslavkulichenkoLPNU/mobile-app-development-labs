@@ -1,4 +1,4 @@
-import 'package:flutter_app/ui/widgets/home_drawer.dart';
+import 'package:flutter_app/logic/home_tab/home_tab.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class HomeTabCubit extends Cubit<HomeTab> {

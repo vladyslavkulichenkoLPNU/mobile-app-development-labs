@@ -16,7 +16,7 @@ class HiveUserRepository implements IUserRepository {
       return false;
     }
     final user = _userBox.get(normalizedEmail);
-    if (user == null || !PasswordHasher.verify(password, user.password)) {
+    if (user == null || !await PasswordHasher.verify(password, user.password)) {
       return false;
     }
     await _userBox.put(_sessionKey, user);
@@ -34,7 +34,7 @@ class HiveUserRepository implements IUserRepository {
     final newUser = User(
       name: name.trim(),
       email: normalizedEmail,
-      password: PasswordHasher.hash(password),
+      password: await PasswordHasher.hash(password),
     );
     await _userBox.put(normalizedEmail, newUser);
     await _userBox.put(_sessionKey, newUser);

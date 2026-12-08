@@ -1,4 +1,5 @@
 import 'package:flutter_app/domain/models/routine.dart';
+import 'package:flutter_app/logic/home_tab/home_tab.dart';
 import 'package:flutter_app/logic/home_tab/home_tab_cubit.dart';
 import 'package:flutter_app/logic/monitoring/monitoring_cubit.dart';
 import 'package:flutter_app/logic/monitoring/monitoring_state.dart';
@@ -7,7 +8,6 @@ import 'package:flutter_app/logic/routines/routines_state.dart';
 import 'package:flutter_app/ui/screens/tabs/monitoring_tab.dart';
 import 'package:flutter_app/ui/screens/tabs/routines_tab.dart';
 import 'package:flutter_app/ui/widgets/confirm_dialog.dart';
-import 'package:flutter_app/ui/widgets/home_drawer.dart';
 import 'package:flutter_app/ui/widgets/home_scaffold.dart';
 import 'package:flutter_app/ui/widgets/routine_form_dialog.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

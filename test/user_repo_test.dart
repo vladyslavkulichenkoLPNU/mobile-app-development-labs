@@ -45,7 +45,7 @@ void main() {
                 .having((u) => u.email, 'email', email)
                 .having((u) => u.password, 'not plaintext', isNot(password))
                 .having(
-                  (u) => PasswordHasher.verify(password, u.password),
+                  (u) => PasswordHasher.verifySync(password, u.password),
                   'verified hash',
                   isTrue,
                 ),
@@ -112,7 +112,7 @@ void main() {
     final savedUser = User(
       name: 'Test User',
       email: email,
-      password: PasswordHasher.hash(validPassword),
+      password: PasswordHasher.hashSync(validPassword),
     );
 
     test('returns true when user exists and password matches', () async {

@@ -1,5 +1,5 @@
+import 'package:flutter_app/logic/home_tab/home_tab.dart';
 import 'package:flutter_app/logic/home_tab/home_tab_cubit.dart';
-import 'package:flutter_app/ui/widgets/home_drawer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/cubit_test_helper.dart';
