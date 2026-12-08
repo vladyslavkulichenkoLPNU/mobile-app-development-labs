@@ -5,4 +5,5 @@ abstract class IRoutineRepository {
   Future<Routine> addRoutine(Routine routine);
   Future<Routine> updateRoutine(Routine routine);
   Future<void> deleteRoutine(String id);
+  Future<void> clearCache();
 }

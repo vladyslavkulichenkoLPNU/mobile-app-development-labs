@@ -12,15 +12,19 @@ import '../helpers/mocks.dart';
 
 void main() {
   late MockAuthRepository mockUserRepository;
+  late MockRoutineRepository mockRoutineRepository;
   late MockMqttService mockMqttService;
   late ProfileCubit cubit;
 
   setUp(() {
     mockUserRepository = MockAuthRepository();
+    mockRoutineRepository = MockRoutineRepository();
     mockMqttService = MockMqttService();
     stubMockMqttService(mockMqttService);
+    when(() => mockRoutineRepository.clearCache()).thenAnswer((_) async {});
     cubit = ProfileCubit(
       userRepository: mockUserRepository,
+      routineRepository: mockRoutineRepository,
       mqttService: mockMqttService,
     );
   });
@@ -109,7 +113,7 @@ void main() {
 
     group('logout', () {
       test(
-        'disconnects MQTT, clears session, and emits ProfileLoggedOut',
+        'clears session, disconnects MQTT, clears cache, and emits logged out',
         () async {
           when(() => mockUserRepository.getCurrentUser())
               .thenAnswer((_) async => testUser);
@@ -122,31 +126,86 @@ void main() {
             ProfileLoaded(user: testUser, isLoggingOut: true),
             ProfileLoggedOut(),
           ]);
-          verify(() => mockMqttService.disconnect()).called(1);
-          verify(() => mockUserRepository.logout()).called(1);
+          verifyInOrder([
+            () => mockUserRepository.logout(),
+            () => mockMqttService.disconnect(clearReading: true),
+            () => mockRoutineRepository.clearCache(),
+          ]);
         },
       );
 
-      test('restores ProfileLoaded when logout throws', () async {
-        when(() => mockUserRepository.getCurrentUser())
-            .thenAnswer((_) async => testUser);
-        when(() => mockUserRepository.logout()).thenThrow(Exception('boom'));
-        await cubit.loadProfile();
+      test(
+        'still logs out when clearing routine cache fails',
+        () async {
+          when(() => mockUserRepository.getCurrentUser())
+              .thenAnswer((_) async => testUser);
+          when(() => mockUserRepository.logout()).thenAnswer((_) async {});
+          when(() => mockRoutineRepository.clearCache())
+              .thenThrow(Exception('cache error'));
+          await cubit.loadProfile();
 
-        final states = await collectStates(cubit, cubit.logout);
+          final states = await collectStates(cubit, cubit.logout);
 
-        expect(states, const [
-          ProfileLoaded(user: testUser, isLoggingOut: true),
-          ProfileLoaded(user: testUser),
-        ]);
-      });
+          expect(states, const [
+            ProfileLoaded(user: testUser, isLoggingOut: true),
+            ProfileLoggedOut(),
+          ]);
+          verify(() => mockMqttService.disconnect(clearReading: true))
+              .called(1);
+        },
+      );
+
+      test(
+        'emits ProfileLoaded with actionError when logout throws',
+        () async {
+          when(() => mockUserRepository.getCurrentUser())
+              .thenAnswer((_) async => testUser);
+          when(() => mockUserRepository.logout()).thenThrow(Exception('boom'));
+          await cubit.loadProfile();
+
+          final genericStates = await collectStates(cubit, cubit.logout);
+
+          expect(genericStates, const [
+            ProfileLoaded(user: testUser, isLoggingOut: true),
+            ProfileLoaded(
+              user: testUser,
+              actionError: 'Failed to log out. Please try again.',
+              actionErrorId: 1,
+            ),
+          ]);
+          verifyNever(
+            () => mockMqttService.disconnect(
+              clearReading: any(named: 'clearReading'),
+            ),
+          );
+          verifyNever(() => mockRoutineRepository.clearCache());
+
+          when(() => mockUserRepository.logout())
+              .thenThrow(const ApiException('Session locked.'));
+
+          final apiStates = await collectStates(cubit, cubit.logout);
+
+          expect(apiStates, const [
+            ProfileLoaded(user: testUser, isLoggingOut: true),
+            ProfileLoaded(
+              user: testUser,
+              actionError: 'Session locked.',
+              actionErrorId: 2,
+            ),
+          ]);
+        },
+      );
 
       test(
         'does nothing when not ProfileLoaded or already logging out',
         () async {
           final initialStates = await collectStates(cubit, cubit.logout);
           expect(initialStates, isEmpty);
-          verifyNever(() => mockMqttService.disconnect());
+          verifyNever(
+            () => mockMqttService.disconnect(
+              clearReading: any(named: 'clearReading'),
+            ),
+          );
 
           final completer = Completer<void>();
           when(() => mockUserRepository.getCurrentUser())

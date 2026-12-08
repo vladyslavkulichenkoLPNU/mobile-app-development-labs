@@ -13,18 +13,22 @@ import '../helpers/mocks.dart';
 
 void main() {
   late MockAuthRepository mockAuthRepository;
+  late MockRoutineRepository mockRoutineRepository;
   late MockMqttService mockMqttService;
 
   setUp(() {
     mockAuthRepository = MockAuthRepository();
+    mockRoutineRepository = MockRoutineRepository();
     mockMqttService = MockMqttService();
     stubMockMqttService(mockMqttService);
+    when(() => mockRoutineRepository.clearCache()).thenAnswer((_) async {});
   });
 
   Widget buildProfileScreen() {
     return BlocProvider<ProfileCubit>(
       create: (_) => ProfileCubit(
         userRepository: mockAuthRepository,
+        routineRepository: mockRoutineRepository,
         mqttService: mockMqttService,
       )..loadProfile(),
       child: const UserProfileScreen(),
@@ -84,9 +88,34 @@ void main() {
       await tester.tap(find.widgetWithText(TextButton, 'Log Out'));
       await tester.pumpAndSettle();
 
-      verify(() => mockMqttService.disconnect()).called(1);
       verify(() => mockAuthRepository.logout()).called(1);
+      verify(() => mockMqttService.disconnect(clearReading: true)).called(1);
+      verify(() => mockRoutineRepository.clearCache()).called(1);
       expect(find.text('Start'), findsOneWidget);
+    });
+
+    testWidgets('Shows SnackBar and stays on profile when logout fails', (
+      WidgetTester tester,
+    ) async {
+      when(() => mockAuthRepository.logout()).thenThrow(Exception('boom'));
+
+      await pumpProfileScreen(tester, user: testUser);
+      await openLogoutDialog(tester);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Log Out'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Failed to log out. Please try again.'),
+        findsOneWidget,
+      );
+      expect(find.text(testUser.name), findsOneWidget);
+      verifyNever(
+        () => mockMqttService.disconnect(
+          clearReading: any(named: 'clearReading'),
+        ),
+      );
+      verifyNever(() => mockRoutineRepository.clearCache());
     });
 
     testWidgets('Does not log out when confirmation dialog is cancelled', (
@@ -99,8 +128,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Are you sure you want to log out?'), findsNothing);
-      verifyNever(() => mockMqttService.disconnect());
+      verifyNever(
+        () => mockMqttService.disconnect(
+          clearReading: any(named: 'clearReading'),
+        ),
+      );
       verifyNever(() => mockAuthRepository.logout());
+      verifyNever(() => mockRoutineRepository.clearCache());
     });
 
     testWidgets('Shows loading indicator while profile future is pending', (

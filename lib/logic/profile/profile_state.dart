@@ -19,11 +19,18 @@ final class ProfileLoading extends ProfileState {
 final class ProfileLoaded extends ProfileState {
   final User user;
   final bool isLoggingOut;
+  final String? actionError;
+  final int actionErrorId;
 
-  const ProfileLoaded({required this.user, this.isLoggingOut = false});
+  const ProfileLoaded({
+    required this.user,
+    this.isLoggingOut = false,
+    this.actionError,
+    this.actionErrorId = 0,
+  });
 
   @override
-  List<Object?> get props => [user, isLoggingOut];
+  List<Object?> get props => [user, isLoggingOut, actionError, actionErrorId];
 }
 
 final class ProfileEmpty extends ProfileState {

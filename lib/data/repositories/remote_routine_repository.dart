@@ -75,6 +75,12 @@ class RemoteRoutineRepository implements IRoutineRepository {
     await localCache.deleteRoutine(remoteId);
   }
 
+  @override
+  Future<void> clearCache() async {
+    _localToRemoteId.clear();
+    await localCache.clearCache();
+  }
+
   String _resolveRemoteId(String id) => _localToRemoteId[id] ?? id;
 
   Future<void> _ensureOnline(String offlineMessage) async {

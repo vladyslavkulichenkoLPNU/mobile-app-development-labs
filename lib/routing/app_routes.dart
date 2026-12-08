@@ -71,6 +71,7 @@ Widget _buildProfileRoute(BuildContext _) {
   return BlocProvider<ProfileCubit>(
     create: (_) => ProfileCubit(
       userRepository: sl<IUserRepository>(),
+      routineRepository: sl<IRoutineRepository>(),
       mqttService: sl<IMqttService>(),
     )..loadProfile(),
     child: const UserProfileScreen(),

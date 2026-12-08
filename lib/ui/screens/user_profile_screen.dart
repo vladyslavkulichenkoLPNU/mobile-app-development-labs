@@ -48,15 +48,41 @@ class UserProfileScreen extends StatelessWidget {
     };
   }
 
+  bool _shouldListen(ProfileState previous, ProfileState current) {
+    if (current is ProfileLoggedOut) return true;
+    if (current is! ProfileLoaded || current.actionError == null) {
+      return false;
+    }
+    if (previous is ProfileLoaded) {
+      return previous.actionErrorId != current.actionErrorId;
+    }
+    return true;
+  }
+
+  void _handleState(BuildContext context, ProfileState state) {
+    if (state is ProfileLoggedOut) {
+      Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+      return;
+    }
+    if (state is ProfileLoaded && state.actionError != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(state.actionError!),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Hub Settings & Profile')),
       body: BlocConsumer<ProfileCubit, ProfileState>(
-        listenWhen: (_, current) => current is ProfileLoggedOut,
-        listener: (context, _) {
-          Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
-        },
+        listenWhen: _shouldListen,
+        listener: _handleState,
         builder: _buildBody,
       ),
     );

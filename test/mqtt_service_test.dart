@@ -195,6 +195,29 @@ void main() {
       },
     );
 
+    test(
+      'disconnect keeps latestReading unless clearReading is true',
+      () async {
+        final status = MqttClientConnectionStatus()
+          ..state = MqttConnectionState.connected;
+        when(() => mockClient.connectionStatus).thenReturn(status);
+        when(() => mockClient.connect()).thenAnswer((_) async => status);
+
+        await service.connect();
+        updatesCtrl.add([
+          buildPublishMessage('smartsynchub/sensor/temperature', '24.5 °C'),
+        ]);
+        await Future<void>.delayed(Duration.zero);
+        expect(service.latestReading, isNotNull);
+
+        service.disconnect();
+        expect(service.latestReading, isNotNull);
+
+        service.disconnect(clearReading: true);
+        expect(service.latestReading, isNull);
+      },
+    );
+
     test('dispose cancels updates subscription and closes streams', () async {
       final status = MqttClientConnectionStatus()
         ..state = MqttConnectionState.connected;

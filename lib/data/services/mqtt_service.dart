@@ -125,10 +125,11 @@ class MqttService implements IMqttService {
   }
 
   @override
-  void disconnect() {
+  void disconnect({bool clearReading = false}) {
     if (_isDisposed) return;
     _connectionAttemptId++;
     _cancelUpdates();
+    if (clearReading) _broadcaster.clearReading();
     _broadcaster.emitStatus(MqttStatus.disconnected);
     _safeDisconnectClient();
   }

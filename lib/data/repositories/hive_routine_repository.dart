@@ -47,6 +47,11 @@ class HiveRoutineRepository implements IRoutineCache {
     }
   }
 
+  @override
+  Future<void> clearCache() async {
+    await _routineBox.clear();
+  }
+
   Object? _resolveExistingKey(String id) {
     if (_routineBox.containsKey(id)) {
       return id;

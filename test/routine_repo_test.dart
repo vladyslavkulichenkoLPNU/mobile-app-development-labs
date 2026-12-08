@@ -155,4 +155,14 @@ void main() {
       verifyNever(() => mockRoutineBox.delete(any<dynamic>()));
     });
   });
+
+  group('HiveRoutineRepository - clearCache', () {
+    test('clears all entries in routine box', () async {
+      when(() => mockRoutineBox.clear()).thenAnswer((_) async => 0);
+
+      await routineRepository.clearCache();
+
+      verify(() => mockRoutineBox.clear()).called(1);
+    });
+  });
 }

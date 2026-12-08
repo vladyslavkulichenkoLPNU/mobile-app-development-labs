@@ -239,5 +239,41 @@ void main() {
       verifyNever(() => mockApiClient.updateRoutine(any()));
       verifyNever(() => mockApiClient.deleteRoutine(any()));
     });
+
+    test('clearCache clears local cache and local-to-remote id map', () async {
+      const localDraft = Routine(
+        id: 'local_temp_123',
+        time: '08:00 AM',
+        title: 'Standup',
+        subtitle: 'Desk Lamp ON',
+        icon: 'device_hub',
+      );
+      const serverCreated = RoutineDto(
+        id: '99',
+        time: '08:00 AM',
+        title: 'Standup',
+        subtitle: 'Desk Lamp ON',
+        icon: 'device_hub',
+        isActive: true,
+      );
+
+      when(() => mockConnectivityService.hasConnection())
+          .thenAnswer((_) async => true);
+      when(() => mockApiClient.createRoutine(any()))
+          .thenAnswer((_) async => serverCreated);
+      when(() => mockLocalCache.addRoutine(any())).thenAnswer(
+        (invocation) async => invocation.positionalArguments.single as Routine,
+      );
+      when(() => mockLocalCache.clearCache()).thenAnswer((_) async {});
+      when(() => mockApiClient.deleteRoutine(any())).thenAnswer((_) async {});
+      when(() => mockLocalCache.deleteRoutine(any())).thenAnswer((_) async {});
+
+      await repository.addRoutine(localDraft);
+      await repository.clearCache();
+      await repository.deleteRoutine('local_temp_123');
+
+      verify(() => mockLocalCache.clearCache()).called(1);
+      verify(() => mockApiClient.deleteRoutine('local_temp_123')).called(1);
+    });
   });
 }
