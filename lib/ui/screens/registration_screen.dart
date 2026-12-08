@@ -99,7 +99,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   onPressed: isLoading
                       ? null
                       : () {
-                          Navigator.pushNamed(context, '/login');
+                          Navigator.pushReplacementNamed(context, '/login');
                         },
                   child: const Text('Already have an account? Login'),
                 ),

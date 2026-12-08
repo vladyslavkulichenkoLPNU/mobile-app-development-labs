@@ -81,7 +81,40 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text("Don't have an account? Register"), findsOneWidget);
+      expect(find.byType(RegistrationScreen), findsNothing);
+      expect(
+        Navigator.canPop(tester.element(find.byType(LoginScreen))),
+        isFalse,
+      );
     });
+
+    testWidgets(
+      'Replaces auth routes from StartingScreen and pops back to start',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(const SmartSyncApp(initialRoute: '/'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Login'));
+        await tester.pumpAndSettle();
+        expect(find.byType(LoginScreen), findsOneWidget);
+
+        await tester.tap(find.text("Don't have an account? Register"));
+        await tester.pumpAndSettle();
+        expect(find.byType(RegistrationScreen), findsOneWidget);
+        expect(find.byType(LoginScreen), findsNothing);
+
+        await tester.tap(find.text('Already have an account? Login'));
+        await tester.pumpAndSettle();
+        expect(find.byType(LoginScreen), findsOneWidget);
+        expect(find.byType(RegistrationScreen), findsNothing);
+
+        tester.state<NavigatorState>(find.byType(Navigator)).pop();
+        await tester.pumpAndSettle();
+
+        expect(find.text('Smart Sync Hub'), findsOneWidget);
+        expect(find.byType(LoginScreen), findsNothing);
+      },
+    );
   });
 
   group('SmartSyncApp Initial Route Tests', () {
