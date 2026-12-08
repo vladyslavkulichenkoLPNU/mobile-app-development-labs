@@ -1,21 +1,15 @@
-import 'package:flutter_app/domain/repositories/i_user_repository.dart';
-import 'package:flutter_app/domain/services/i_connectivity_service.dart';
 import 'package:flutter_app/domain/validators/auth_validator.dart';
+import 'package:flutter_app/logic/auth/auth_cubit.dart';
+import 'package:flutter_app/logic/auth/auth_state.dart';
 import 'package:flutter_app/ui/widgets/auth_layout.dart';
 import 'package:flutter_app/ui/widgets/form_error_text.dart';
 import 'package:flutter_app/ui/widgets/input_text_field.dart';
 import 'package:flutter_app/ui/widgets/loading_elevated_button.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 class LoginScreen extends StatefulWidget {
-  final IUserRepository authRepository;
-  final IConnectivityService connectivityService;
-
-  const LoginScreen({
-    required this.authRepository,
-    required this.connectivityService,
-    super.key,
-  });
+  const LoginScreen({super.key});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -26,9 +20,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  bool _isLoading = false;
-  String? _errorMessage;
-
   @override
   void dispose() {
     _emailController.dispose();
@@ -36,97 +27,80 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  Future<void> _handleLogin() async {
-    if (_isLoading) return;
-
-    setState(() => _errorMessage = null);
-
+  void _handleLogin() {
     if (!_formKey.currentState!.validate()) return;
+    context.read<AuthCubit>().login(
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
+  }
 
-    setState(() => _isLoading = true);
-
-    try {
-      final isConnected = await widget.connectivityService.hasConnection();
-      if (!mounted) return;
-
-      if (!isConnected) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(
-              content: Text(
-                'No internet connection. Please connect to log in.',
-              ),
-              backgroundColor: Colors.redAccent,
-            ),
-          );
-        return;
-      }
-
-      final success = await widget.authRepository.login(
-        _emailController.text.trim(),
-        _passwordController.text,
+  void _handleAuthState(BuildContext context, AuthState state) {
+    if (state is AuthSuccess) {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        '/dashboard',
+        (Route<dynamic> route) => false,
       );
-
-      if (!mounted) return;
-
-      if (success) {
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          '/dashboard',
-          (Route<dynamic> route) => false,
+    } else if (state is AuthOffline) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(state.message),
+            backgroundColor: Colors.redAccent,
+          ),
         );
-      } else {
-        setState(() {
-          _errorMessage = 'Invalid email or password.';
-        });
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return AuthLayout(
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CustomTextField(
-              label: 'Email',
-              controller: _emailController,
-              keyboardType: TextInputType.emailAddress,
-              validator: AuthValidator.validateEmail,
+    return BlocConsumer<AuthCubit, AuthState>(
+      listener: _handleAuthState,
+      builder: (context, state) {
+        final isLoading = state is AuthLoading;
+        final errorMessage = state is AuthFailure ? state.message : null;
+
+        return AuthLayout(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CustomTextField(
+                  label: 'Email',
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  validator: AuthValidator.validateEmail,
+                ),
+                CustomTextField(
+                  label: 'Password',
+                  isPassword: true,
+                  controller: _passwordController,
+                  validator: AuthValidator.validateLoginPassword,
+                ),
+                FormErrorText(message: errorMessage),
+                const SizedBox(height: 8),
+                LoadingElevatedButton(
+                  label: 'Enter',
+                  isLoading: isLoading,
+                  onPressed: _handleLogin,
+                ),
+                TextButton(
+                  onPressed: isLoading
+                      ? null
+                      : () {
+                          Navigator.pushNamed(context, '/register');
+                        },
+                  child: const Text("Don't have an account? Register"),
+                ),
+              ],
             ),
-            CustomTextField(
-              label: 'Password',
-              isPassword: true,
-              controller: _passwordController,
-              validator: AuthValidator.validateLoginPassword,
-            ),
-            FormErrorText(message: _errorMessage),
-            const SizedBox(height: 8),
-            LoadingElevatedButton(
-              label: 'Enter',
-              isLoading: _isLoading,
-              onPressed: _handleLogin,
-            ),
-            TextButton(
-              onPressed: _isLoading
-                  ? null
-                  : () {
-                      Navigator.pushNamed(context, '/register');
-                    },
-              child: const Text("Don't have an account? Register"),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

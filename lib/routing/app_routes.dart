@@ -16,22 +16,13 @@ import 'package:flutter_app/ui/screens/user_profile_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-Map<String, WidgetBuilder> buildAppRoutes({
-  required IUserRepository userRepository,
-  required IRoutineRepository routineRepository,
-  required IConnectivityService connectivityService,
-  required IMqttService mqttService,
-}) {
+Map<String, WidgetBuilder> buildAppRoutes() {
   return {
     '/': (_) => const StartingScreen(),
-    '/login': (_) => _buildLoginRoute(userRepository, connectivityService),
-    '/register': (_) => _buildRegisterRoute(userRepository),
-    '/dashboard': (_) => _buildDashboardRoute(
-      routineRepository,
-      connectivityService,
-      mqttService,
-    ),
-    '/profile': (_) => _buildProfileRoute(userRepository, mqttService),
+    '/login': _buildLoginRoute,
+    '/register': _buildRegisterRoute,
+    '/dashboard': _buildDashboardRoute,
+    '/profile': _buildProfileRoute,
   };
 }
 
@@ -42,31 +33,21 @@ AuthCubit _createAuthCubit(BuildContext _) {
   );
 }
 
-Widget _buildLoginRoute(
-  IUserRepository userRepository,
-  IConnectivityService connectivityService,
-) {
-  return BlocProvider<AuthCubit>(
+Widget _buildLoginRoute(BuildContext _) {
+  return const BlocProvider<AuthCubit>(
     create: _createAuthCubit,
-    child: LoginScreen(
-      authRepository: userRepository,
-      connectivityService: connectivityService,
-    ),
+    child: LoginScreen(),
   );
 }
 
-Widget _buildRegisterRoute(IUserRepository userRepository) {
-  return BlocProvider<AuthCubit>(
+Widget _buildRegisterRoute(BuildContext _) {
+  return const BlocProvider<AuthCubit>(
     create: _createAuthCubit,
-    child: RegistrationScreen(authRepository: userRepository),
+    child: RegistrationScreen(),
   );
 }
 
-Widget _buildDashboardRoute(
-  IRoutineRepository routineRepository,
-  IConnectivityService connectivityService,
-  IMqttService mqttService,
-) {
+Widget _buildDashboardRoute(BuildContext _) {
   return MultiBlocProvider(
     providers: [
       BlocProvider<RoutinesCubit>(
@@ -82,26 +63,16 @@ Widget _buildDashboardRoute(
       ),
       BlocProvider<HomeTabCubit>(create: (_) => HomeTabCubit()),
     ],
-    child: HomeScreen(
-      routineRepository: routineRepository,
-      connectivityService: connectivityService,
-      mqttService: mqttService,
-    ),
+    child: const HomeScreen(),
   );
 }
 
-Widget _buildProfileRoute(
-  IUserRepository userRepository,
-  IMqttService mqttService,
-) {
+Widget _buildProfileRoute(BuildContext _) {
   return BlocProvider<ProfileCubit>(
     create: (_) => ProfileCubit(
       userRepository: sl<IUserRepository>(),
       mqttService: sl<IMqttService>(),
     )..loadProfile(),
-    child: UserProfileScreen(
-      authRepository: userRepository,
-      mqttService: mqttService,
-    ),
+    child: const UserProfileScreen(),
   );
 }
