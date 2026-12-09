@@ -24,13 +24,15 @@ class RoutineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
-            leading: Icon(icon, size: 32, color: Colors.teal),
+            leading: Icon(icon, size: 32, color: colorScheme.primary),
             title: Text(
               '$time - $title',
               style: const TextStyle(fontWeight: FontWeight.bold),
@@ -50,14 +52,14 @@ class RoutineCard extends StatelessWidget {
                 ),
                 TextButton.icon(
                   onPressed: onDelete,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline,
                     size: 18,
-                    color: Colors.redAccent,
+                    color: colorScheme.error,
                   ),
-                  label: const Text(
+                  label: Text(
                     'Delete',
-                    style: TextStyle(color: Colors.redAccent),
+                    style: TextStyle(color: colorScheme.error),
                   ),
                 ),
               ],

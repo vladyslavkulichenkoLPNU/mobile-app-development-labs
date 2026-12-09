@@ -1,5 +1,7 @@
+import 'package:flutter_app/domain/models/app_theme_mode.dart';
 import 'package:flutter_app/logic/profile/profile_cubit.dart';
 import 'package:flutter_app/logic/profile/profile_state.dart';
+import 'package:flutter_app/logic/theme/theme_cubit.dart';
 import 'package:flutter_app/ui/widgets/async_error_view.dart';
 import 'package:flutter_app/ui/widgets/confirm_dialog.dart';
 import 'package:flutter_app/ui/widgets/user_profile_content.dart';
@@ -40,11 +42,16 @@ class UserProfileScreen extends StatelessWidget {
           Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
         },
       ),
-      ProfileLoaded(:final user, :final isLoggingOut) => UserProfileContent(
-        user: user,
-        isLoggingOut: isLoggingOut,
-        onLogout: () => _confirmLogout(context),
-      ),
+      ProfileLoaded(:final user, :final isLoggingOut) =>
+        BlocBuilder<ThemeCubit, AppThemeMode>(
+          builder: (context, themeMode) => UserProfileContent(
+            user: user,
+            isLoggingOut: isLoggingOut,
+            themeMode: themeMode,
+            onThemeModeChanged: context.read<ThemeCubit>().setThemeMode,
+            onLogout: () => _confirmLogout(context),
+          ),
+        ),
     };
   }
 
@@ -65,12 +72,16 @@ class UserProfileScreen extends StatelessWidget {
       return;
     }
     if (state is ProfileLoaded && state.actionError != null) {
+      final colorScheme = Theme.of(context).colorScheme;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text(state.actionError!),
-            backgroundColor: Colors.redAccent,
+            content: Text(
+              state.actionError!,
+              style: TextStyle(color: colorScheme.onError),
+            ),
+            backgroundColor: colorScheme.error,
           ),
         );
     }

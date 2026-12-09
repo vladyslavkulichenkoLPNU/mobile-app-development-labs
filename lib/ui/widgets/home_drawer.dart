@@ -13,20 +13,22 @@ class HomeDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primaryColor = Theme.of(context).colorScheme.primary;
+
     return NavigationDrawer(
       selectedIndex: selectedTab.index,
       onDestinationSelected: (int index) {
         onTabSelected(HomeTab.values[index]);
         Navigator.pop(context);
       },
-      children: const [
+      children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(28, 16, 16, 10),
+          padding: const EdgeInsets.fromLTRB(28, 16, 16, 10),
           child: Row(
             children: [
-              Icon(Icons.hub, color: Colors.teal),
-              SizedBox(width: 12),
-              Expanded(
+              Icon(Icons.hub, color: primaryColor),
+              const SizedBox(width: 12),
+              const Expanded(
                 child: Text(
                   'Smart Sync Hub',
                   overflow: TextOverflow.ellipsis,
@@ -36,13 +38,13 @@ class HomeDrawer extends StatelessWidget {
             ],
           ),
         ),
-        Divider(),
-        NavigationDrawerDestination(
+        const Divider(),
+        const NavigationDrawerDestination(
           icon: Icon(Icons.schedule_outlined),
           selectedIcon: Icon(Icons.schedule),
           label: Text('Routines'),
         ),
-        NavigationDrawerDestination(
+        const NavigationDrawerDestination(
           icon: Icon(Icons.sensors_outlined),
           selectedIcon: Icon(Icons.sensors),
           label: Text('Monitoring'),

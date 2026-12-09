@@ -11,25 +11,42 @@ class SensorStatusBadge extends StatelessWidget {
     super.key,
   });
 
-  (String label, Color color, IconData icon) _statusPresentation() {
+  (String label, Color color, IconData icon) _statusPresentation(
+    ColorScheme colorScheme,
+  ) {
+    final isDark = colorScheme.brightness == Brightness.dark;
     if (isOffline) {
-      return ('Offline', Colors.redAccent, Icons.cloud_off);
+      return ('Offline', colorScheme.error, Icons.cloud_off);
     }
     return switch (status) {
-      MqttStatus.connected => ('Connected', Colors.green, Icons.cloud_done),
-      MqttStatus.connecting => ('Connecting...', Colors.orange, Icons.sync),
+      MqttStatus.connected => (
+        'Connected',
+        isDark ? Colors.green.shade300 : Colors.green.shade700,
+        Icons.cloud_done,
+      ),
+      MqttStatus.connecting => (
+        'Connecting...',
+        isDark ? Colors.orange.shade300 : Colors.orange.shade800,
+        Icons.sync,
+      ),
       MqttStatus.error => (
         'Connection Error',
-        Colors.redAccent,
+        colorScheme.error,
         Icons.error_outline,
       ),
-      MqttStatus.disconnected => ('Disconnected', Colors.grey, Icons.cloud_off),
+      MqttStatus.disconnected => (
+        'Disconnected',
+        colorScheme.outline,
+        Icons.cloud_off,
+      ),
     };
   }
 
   @override
   Widget build(BuildContext context) {
-    final (statusLabel, statusColor, statusIcon) = _statusPresentation();
+    final (statusLabel, statusColor, statusIcon) = _statusPresentation(
+      Theme.of(context).colorScheme,
+    );
 
     return DecoratedBox(
       decoration: BoxDecoration(

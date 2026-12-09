@@ -43,12 +43,16 @@ class _LoginScreenState extends State<LoginScreen> {
         (Route<dynamic> route) => false,
       );
     } else if (state is AuthOffline) {
+      final colorScheme = Theme.of(context).colorScheme;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text(state.message),
-            backgroundColor: Colors.redAccent,
+            content: Text(
+              state.message,
+              style: TextStyle(color: colorScheme.onError),
+            ),
+            backgroundColor: colorScheme.error,
           ),
         );
     }

@@ -1,5 +1,7 @@
+import 'package:flutter_app/domain/models/app_theme_mode.dart';
 import 'package:flutter_app/domain/models/user.dart';
 import 'package:flutter_app/ui/widgets/centered_content.dart';
+import 'package:flutter_app/ui/widgets/theme_mode_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 class NoSessionView extends StatelessWidget {
@@ -34,17 +36,23 @@ class NoSessionView extends StatelessWidget {
 class UserProfileContent extends StatelessWidget {
   final User user;
   final bool isLoggingOut;
+  final AppThemeMode themeMode;
+  final ValueChanged<AppThemeMode> onThemeModeChanged;
   final VoidCallback onLogout;
 
   const UserProfileContent({
     required this.user,
     required this.isLoggingOut,
+    required this.themeMode,
+    required this.onThemeModeChanged,
     required this.onLogout,
     super.key,
   });
 
   @override
   Widget build(BuildContext context) {
+    final errorColor = Theme.of(context).colorScheme.error;
+
     return CenteredContent(
       child: ListView(
         padding: const EdgeInsets.all(16),
@@ -67,25 +75,27 @@ class UserProfileContent extends StatelessWidget {
             subtitle: Text(user.email),
           ),
           const Divider(),
+          const SizedBox(height: 16),
+          ThemeModeSelector(
+            selectedMode: themeMode,
+            onChanged: onThemeModeChanged,
+          ),
           const SizedBox(height: 24),
           OutlinedButton.icon(
             onPressed: isLoggingOut ? null : onLogout,
             icon: isLoggingOut
-                ? const SizedBox(
+                ? SizedBox(
                     height: 18,
                     width: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.redAccent,
+                      color: errorColor,
                     ),
                   )
-                : const Icon(Icons.logout, color: Colors.redAccent),
-            label: const Text(
-              'Log Out',
-              style: TextStyle(color: Colors.redAccent),
-            ),
+                : Icon(Icons.logout, color: errorColor),
+            label: Text('Log Out', style: TextStyle(color: errorColor)),
             style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: Colors.redAccent),
+              side: BorderSide(color: errorColor),
               padding: const EdgeInsets.symmetric(vertical: 12),
             ),
           ),

@@ -2,6 +2,7 @@ import 'package:flutter_app/domain/models/routine.dart';
 import 'package:flutter_app/domain/models/sensor_reading.dart';
 import 'package:flutter_app/domain/models/user.dart';
 import 'package:flutter_app/domain/repositories/i_routine_repository.dart';
+import 'package:flutter_app/domain/repositories/i_theme_repository.dart';
 import 'package:flutter_app/domain/repositories/i_user_repository.dart';
 import 'package:flutter_app/domain/services/i_connectivity_service.dart';
 import 'package:flutter_app/domain/services/i_mqtt_service.dart';
@@ -14,6 +15,8 @@ class MockRoutineRepository extends Mock implements IRoutineRepository {}
 class MockConnectivityService extends Mock implements IConnectivityService {}
 
 class MockMqttService extends Mock implements IMqttService {}
+
+class MockThemeRepository extends Mock implements IThemeRepository {}
 
 void stubMockMqttService(MockMqttService mockMqttService) {
   when(() => mockMqttService.broker).thenReturn('broker.hivemq.com');

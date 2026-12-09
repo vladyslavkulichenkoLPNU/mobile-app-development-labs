@@ -4,11 +4,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
-typedef _ParsedHash = ({
-  int iterations,
-  List<int> saltBytes,
-  String expected,
-});
+typedef _ParsedHash = ({int iterations, List<int> saltBytes, String expected});
 
 abstract final class PasswordHasher {
   static const int _saltBytes = 16;
@@ -58,19 +54,11 @@ abstract final class PasswordHasher {
     }
     if (saltBytes.isEmpty) return null;
 
-    return (
-      iterations: iterations,
-      saltBytes: saltBytes,
-      expected: expected,
-    );
+    return (iterations: iterations, saltBytes: saltBytes, expected: expected);
   }
 
   static bool _verifyParsed(String password, _ParsedHash parsed) {
-    final actual = _derivePbkdf2(
-      password,
-      parsed.saltBytes,
-      parsed.iterations,
-    );
+    final actual = _derivePbkdf2(password, parsed.saltBytes, parsed.iterations);
     return _constantTimeEquals(actual, parsed.expected);
   }
 

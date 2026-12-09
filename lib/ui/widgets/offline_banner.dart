@@ -11,22 +11,24 @@ class OfflineBanner extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return const SizedBox(
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return SizedBox(
       width: double.infinity,
       child: ColoredBox(
-        color: Colors.redAccent,
+        color: colorScheme.error,
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.wifi_off, color: Colors.white, size: 18),
-              SizedBox(width: 8),
+              Icon(Icons.wifi_off, color: colorScheme.onError, size: 18),
+              const SizedBox(width: 8),
               Flexible(
                 child: Text(
                   'No internet connection — limited offline mode',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: colorScheme.onError,
                     fontWeight: FontWeight.w600,
                   ),
                   textAlign: TextAlign.center,

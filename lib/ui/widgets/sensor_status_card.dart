@@ -30,6 +30,7 @@ class SensorStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final reading = latestReading;
     final isConnected = !isOffline && status == MqttStatus.connected;
     final canReconnect = !isOffline && status != MqttStatus.connecting;
@@ -50,7 +51,7 @@ class SensorStatusCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Icon(icon, color: Colors.teal, size: 22),
+                          Icon(icon, color: colorScheme.primary, size: 22),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -72,7 +73,7 @@ class SensorStatusCard extends StatelessWidget {
                             ? _formatTimestamp(reading.receivedAt)
                             : 'Waiting for sensor data...',
                         style: TextStyle(
-                          color: Colors.grey.shade600,
+                          color: colorScheme.onSurfaceVariant,
                           fontSize: 12,
                         ),
                       ),
@@ -90,7 +91,7 @@ class SensorStatusCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      color: reading == null ? Colors.grey.shade400 : null,
+                      color: reading == null ? colorScheme.outline : null,
                     ),
                   ),
                 ),
