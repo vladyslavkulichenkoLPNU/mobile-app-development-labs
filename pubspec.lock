@@ -161,6 +161,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.0.1"
+  flashlight_control:
+    dependency: "direct main"
+    description:
+      path: "."
+      ref: main
+      resolved-ref: c8df1814d94fb24ab8f5b1eef3d32e82fde47db8
+      url: "https://github.com/vladyslavkulichenkoLPNU/flashlight_control.git"
+    source: git
+    version: "0.1.0"
   flutter:
     dependency: "direct main"
     description: flutter
