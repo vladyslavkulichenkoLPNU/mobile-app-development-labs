@@ -5,6 +5,7 @@ import 'package:flutter_app/domain/repositories/i_routine_repository.dart';
 import 'package:flutter_app/domain/repositories/i_theme_repository.dart';
 import 'package:flutter_app/domain/repositories/i_user_repository.dart';
 import 'package:flutter_app/domain/services/i_connectivity_service.dart';
+import 'package:flutter_app/domain/services/i_flashlight_service.dart';
 import 'package:flutter_app/domain/services/i_mqtt_service.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -13,6 +14,8 @@ class MockAuthRepository extends Mock implements IUserRepository {}
 class MockRoutineRepository extends Mock implements IRoutineRepository {}
 
 class MockConnectivityService extends Mock implements IConnectivityService {}
+
+class MockFlashlightService extends Mock implements IFlashlightService {}
 
 class MockMqttService extends Mock implements IMqttService {}
 

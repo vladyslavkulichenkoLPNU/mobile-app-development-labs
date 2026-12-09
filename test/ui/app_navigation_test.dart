@@ -5,6 +5,7 @@ import 'package:flutter_app/domain/repositories/i_routine_repository.dart';
 import 'package:flutter_app/domain/repositories/i_theme_repository.dart';
 import 'package:flutter_app/domain/repositories/i_user_repository.dart';
 import 'package:flutter_app/domain/services/i_connectivity_service.dart';
+import 'package:flutter_app/domain/services/i_flashlight_service.dart';
 import 'package:flutter_app/domain/services/i_mqtt_service.dart';
 import 'package:flutter_app/logic/auth/auth_cubit.dart';
 import 'package:flutter_app/main.dart';
@@ -21,6 +22,7 @@ void main() {
   late MockAuthRepository mockAuthRepository;
   late MockRoutineRepository mockRoutineRepository;
   late MockConnectivityService mockConnectivityService;
+  late MockFlashlightService mockFlashlightService;
   late MockMqttService mockMqttService;
   late MockThemeRepository mockThemeRepository;
 
@@ -33,6 +35,7 @@ void main() {
     mockAuthRepository = MockAuthRepository();
     mockRoutineRepository = MockRoutineRepository();
     mockConnectivityService = MockConnectivityService();
+    mockFlashlightService = MockFlashlightService();
     mockMqttService = MockMqttService();
     mockThemeRepository = MockThemeRepository();
 
@@ -44,12 +47,14 @@ void main() {
         .thenReturn(AppThemeMode.system);
     when(() => mockThemeRepository.setThemeMode(any()))
         .thenAnswer((_) async {});
+    when(() => mockFlashlightService.turnOff()).thenAnswer((_) async {});
     stubMockMqttService(mockMqttService);
 
     sl
       ..registerSingleton<IUserRepository>(mockAuthRepository)
       ..registerSingleton<IRoutineRepository>(mockRoutineRepository)
       ..registerSingleton<IConnectivityService>(mockConnectivityService)
+      ..registerSingleton<IFlashlightService>(mockFlashlightService)
       ..registerSingleton<IMqttService>(mockMqttService)
       ..registerSingleton<IThemeRepository>(mockThemeRepository);
   });
