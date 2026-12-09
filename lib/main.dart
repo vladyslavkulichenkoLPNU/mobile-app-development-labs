@@ -17,6 +17,18 @@ Future<void> main() async {
 }
 
 class SmartSyncApp extends StatelessWidget {
+  static final ThemeData _lightTheme = ThemeData(
+    colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+    useMaterial3: true,
+  );
+  static final ThemeData _darkTheme = ThemeData(
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: Colors.teal,
+      brightness: Brightness.dark,
+    ),
+    useMaterial3: true,
+  );
+
   final String initialRoute;
 
   const SmartSyncApp({required this.initialRoute, super.key});
@@ -37,18 +49,10 @@ class SmartSyncApp extends StatelessWidget {
         builder: (context, themeMode) {
           return MaterialApp(
             title: 'Smart Sync Hub',
-            theme: ThemeData(
-              colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
-              useMaterial3: true,
-            ),
-            darkTheme: ThemeData(
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: Colors.teal,
-                brightness: Brightness.dark,
-              ),
-              useMaterial3: true,
-            ),
+            theme: _lightTheme,
+            darkTheme: _darkTheme,
             themeMode: _toFlutterThemeMode(themeMode),
+            themeAnimationDuration: Duration.zero,
             initialRoute: initialRoute,
             routes: buildAppRoutes(),
           );
