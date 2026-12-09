@@ -28,7 +28,7 @@ class _RoutineFormDialogState extends State<_RoutineFormDialog> {
   late final TextEditingController _titleController;
   late final TextEditingController _timeController;
   late final TextEditingController _subtitleController;
-  late String _selectedIcon;
+  late final ValueNotifier<String> _selectedIconNotifier;
 
   @override
   void initState() {
@@ -38,10 +38,11 @@ class _RoutineFormDialogState extends State<_RoutineFormDialog> {
     _timeController = TextEditingController(text: initial?.time ?? '');
     _subtitleController = TextEditingController(text: initial?.subtitle ?? '');
     final initialIcon = initial?.icon;
-    _selectedIcon =
-        initialIcon != null && RoutineIcons.icons.containsKey(initialIcon)
-        ? initialIcon
-        : RoutineIcons.icons.keys.first;
+    _selectedIconNotifier = ValueNotifier<String>(
+      initialIcon != null && RoutineIcons.icons.containsKey(initialIcon)
+          ? initialIcon
+          : RoutineIcons.icons.keys.first,
+    );
   }
 
   @override
@@ -49,6 +50,7 @@ class _RoutineFormDialogState extends State<_RoutineFormDialog> {
     _titleController.dispose();
     _timeController.dispose();
     _subtitleController.dispose();
+    _selectedIconNotifier.dispose();
     super.dispose();
   }
 
@@ -58,9 +60,7 @@ class _RoutineFormDialogState extends State<_RoutineFormDialog> {
       initialTime: TimeParser.parseOrNow(_timeController.text),
     );
     if (picked == null || !mounted) return;
-    setState(() {
-      _timeController.text = picked.format(context).replaceAll('\u202F', ' ');
-    });
+    _timeController.text = picked.format(context).replaceAll('\u202F', ' ');
   }
 
   void _handleSave() {
@@ -76,14 +76,14 @@ class _RoutineFormDialogState extends State<_RoutineFormDialog> {
             title: title,
             time: time,
             subtitle: subtitle,
-            icon: _selectedIcon,
+            icon: _selectedIconNotifier.value,
           )
         : Routine(
             id: DateTime.now().microsecondsSinceEpoch.toString(),
             time: time,
             title: title,
             subtitle: subtitle,
-            icon: _selectedIcon,
+            icon: _selectedIconNotifier.value,
           );
 
     Navigator.pop(context, routine);
@@ -95,14 +95,17 @@ class _RoutineFormDialogState extends State<_RoutineFormDialog> {
 
     return AlertDialog(
       title: Text(isEditing ? 'Edit Routine' : 'New Routine'),
-      content: RoutineFormFields(
-        formKey: _formKey,
-        titleController: _titleController,
-        timeController: _timeController,
-        subtitleController: _subtitleController,
-        selectedIcon: _selectedIcon,
-        onPickTime: _pickTime,
-        onIconSelected: (icon) => setState(() => _selectedIcon = icon),
+      content: ValueListenableBuilder<String>(
+        valueListenable: _selectedIconNotifier,
+        builder: (context, selectedIcon, _) => RoutineFormFields(
+          formKey: _formKey,
+          titleController: _titleController,
+          timeController: _timeController,
+          subtitleController: _subtitleController,
+          selectedIcon: selectedIcon,
+          onPickTime: _pickTime,
+          onIconSelected: (icon) => _selectedIconNotifier.value = icon,
+        ),
       ),
       actions: [
         TextButton(

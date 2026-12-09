@@ -9,6 +9,6 @@ abstract class IMqttService {
   Stream<MqttStatus> get status;
 
   Future<void> connect();
-  void disconnect();
+  void disconnect({bool clearReading = false});
   void dispose();
 }

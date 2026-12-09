@@ -1,94 +1,43 @@
-import 'package:flutter_app/domain/exceptions/api_exception.dart';
 import 'package:flutter_app/domain/models/routine.dart';
-import 'package:flutter_app/domain/repositories/i_routine_repository.dart';
-import 'package:flutter_app/domain/services/i_connectivity_service.dart';
-import 'package:flutter_app/domain/services/i_mqtt_service.dart';
-import 'package:flutter_app/ui/controllers/home_status_controller.dart';
-import 'package:flutter_app/ui/controllers/routines_controller.dart';
+import 'package:flutter_app/logic/home_tab/home_tab.dart';
+import 'package:flutter_app/logic/home_tab/home_tab_cubit.dart';
+import 'package:flutter_app/logic/monitoring/monitoring_cubit.dart';
+import 'package:flutter_app/logic/monitoring/monitoring_state.dart';
+import 'package:flutter_app/logic/routines/routines_cubit.dart';
+import 'package:flutter_app/logic/routines/routines_state.dart';
 import 'package:flutter_app/ui/screens/tabs/monitoring_tab.dart';
 import 'package:flutter_app/ui/screens/tabs/routines_tab.dart';
 import 'package:flutter_app/ui/widgets/confirm_dialog.dart';
-import 'package:flutter_app/ui/widgets/home_drawer.dart';
 import 'package:flutter_app/ui/widgets/home_scaffold.dart';
 import 'package:flutter_app/ui/widgets/routine_form_dialog.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-class HomeScreen extends StatefulWidget {
-  final IRoutineRepository routineRepository;
-  final IConnectivityService connectivityService;
-  final IMqttService mqttService;
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
 
-  const HomeScreen({
-    required this.routineRepository,
-    required this.connectivityService,
-    required this.mqttService,
-    super.key,
-  });
-
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  HomeTab _selectedTab = HomeTab.routines;
-  late final HomeStatusController _statusController;
-  late final RoutinesController _routinesController;
-
-  @override
-  void initState() {
-    super.initState();
-    _routinesController = RoutinesController(
-      routineRepository: widget.routineRepository,
-    )..loadRoutines();
-    _statusController = HomeStatusController(
-      connectivityService: widget.connectivityService,
-      mqttService: widget.mqttService,
-      onReconnected: _routinesController.refresh,
-    )..init();
+  bool _isMutating(RoutinesState state) {
+    return state is RoutinesLoaded && state.isMutating;
   }
 
-  @override
-  void dispose() {
-    _statusController.dispose();
-    _routinesController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _runUiAction(Future<void> Function() action) async {
-    try {
-      await action();
-    } catch (error) {
-      if (!mounted) return;
-      final message = error is ApiException
-          ? error.message
-          : 'Operation failed. Please try again.';
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(message), backgroundColor: Colors.redAccent),
-        );
-    }
-  }
-
-  Future<void> _saveRoutine([Routine? existing]) async {
-    if (_routinesController.isMutating) return;
+  Future<void> _saveRoutine(BuildContext context, [Routine? existing]) async {
+    final routinesCubit = context.read<RoutinesCubit>();
+    if (_isMutating(routinesCubit.state)) return;
 
     final result = await showRoutineFormDialog(
       context: context,
       initialRoutine: existing,
     );
-    if (result == null || !mounted) return;
+    if (result == null || !context.mounted) return;
 
-    await _runUiAction(() {
-      return existing == null
-          ? _routinesController.addRoutine(result)
-          : _routinesController.updateRoutine(result);
-    });
+    await (existing == null
+        ? routinesCubit.addRoutine(result)
+        : routinesCubit.updateRoutine(result));
   }
 
-  Future<void> _deleteRoutine(Routine routine) async {
-    if (_routinesController.isMutating) return;
+  Future<void> _deleteRoutine(BuildContext context, Routine routine) async {
+    final routinesCubit = context.read<RoutinesCubit>();
+    if (_isMutating(routinesCubit.state)) return;
 
     final confirmed = await showConfirmDialog(
       context: context,
@@ -96,50 +45,94 @@ class _HomeScreenState extends State<HomeScreen> {
       content: 'Are you sure you want to delete "${routine.title}"?',
       confirmLabel: 'Delete',
     );
-    if (!confirmed || !mounted) return;
+    if (!confirmed || !context.mounted) return;
 
-    await _runUiAction(() => _routinesController.deleteRoutine(routine.id));
+    await routinesCubit.deleteRoutine(routine.id);
   }
 
-  Future<void> _toggleRoutine(Routine routine, bool value) {
-    return _runUiAction(
-      () => _routinesController.toggleRoutine(routine, value),
-    );
-  }
-
-  Widget _buildCurrentTab() {
-    if (_selectedTab == HomeTab.routines) {
+  Widget _buildTabBody(
+    BuildContext context,
+    HomeTab selectedTab,
+    MonitoringState monitoringState,
+    RoutinesState routinesState,
+  ) {
+    final routinesCubit = context.read<RoutinesCubit>();
+    if (selectedTab == HomeTab.routines) {
       return RoutinesTab(
-        routinesFuture: _routinesController.routinesFuture,
-        onRefresh: _routinesController.refresh,
-        onRetry: _routinesController.loadRoutines,
-        onToggle: _toggleRoutine,
-        onEdit: _saveRoutine,
-        onDelete: _deleteRoutine,
+        state: routinesState,
+        onRefresh: routinesCubit.refresh,
+        onRetry: routinesCubit.loadRoutines,
+        onToggle: routinesCubit.toggleRoutine,
+        onEdit: (routine) => _saveRoutine(context, routine),
+        onDelete: (routine) => _deleteRoutine(context, routine),
       );
     }
     return MonitoringTab(
-      status: _statusController.mqttStatus,
-      latestReading: _statusController.latestReading,
-      isOffline: _statusController.isOffline,
-      onReconnect: _statusController.reconnect,
+      status: monitoringState.mqttStatus,
+      latestReading: monitoringState.latestReading,
+      isOffline: monitoringState.isOffline,
+      onReconnect: context.read<MonitoringCubit>().reconnect,
     );
+  }
+
+  void _showActionErrorSnackBar(BuildContext context, String message) {
+    final colorScheme = Theme.of(context).colorScheme;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message, style: TextStyle(color: colorScheme.onError)),
+          backgroundColor: colorScheme.error,
+        ),
+      );
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([_statusController, _routinesController]),
-      builder: (context, _) => HomeScaffold(
-        scaffoldKey: _scaffoldKey,
-        selectedTab: _selectedTab,
-        isOffline: _statusController.isOffline,
-        isMutating: _routinesController.isMutating,
-        onTabSelected: (HomeTab tab) {
-          if (_selectedTab != tab) setState(() => _selectedTab = tab);
-        },
-        onAddRoutine: _saveRoutine,
-        body: _buildCurrentTab(),
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<MonitoringCubit, MonitoringState>(
+          listenWhen: (previous, current) =>
+              previous.reconnectSignal != current.reconnectSignal,
+          listener: (context, _) => context.read<RoutinesCubit>().refresh(),
+        ),
+        BlocListener<RoutinesCubit, RoutinesState>(
+          listenWhen: (previous, current) {
+            if (current is! RoutinesLoaded || current.actionError == null) {
+              return false;
+            }
+            if (previous is RoutinesLoaded) {
+              return previous.actionErrorId != current.actionErrorId;
+            }
+            return true;
+          },
+          listener: (context, state) {
+            if (state is RoutinesLoaded && state.actionError != null) {
+              _showActionErrorSnackBar(context, state.actionError!);
+            }
+          },
+        ),
+      ],
+      child: BlocBuilder<HomeTabCubit, HomeTab>(
+        builder: (context, selectedTab) =>
+            BlocBuilder<MonitoringCubit, MonitoringState>(
+              builder: (context, monitoringState) =>
+                  BlocBuilder<RoutinesCubit, RoutinesState>(
+                    builder: (context, routinesState) => HomeScaffold(
+                      selectedTab: selectedTab,
+                      isOffline: monitoringState.isOffline,
+                      isMutating: _isMutating(routinesState),
+                      onTabSelected: context.read<HomeTabCubit>().selectTab,
+                      onAddRoutine: () => _saveRoutine(context),
+                      body: _buildTabBody(
+                        context,
+                        selectedTab,
+                        monitoringState,
+                        routinesState,
+                      ),
+                    ),
+                  ),
+            ),
       ),
     );
   }

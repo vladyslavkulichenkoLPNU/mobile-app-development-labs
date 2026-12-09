@@ -2,7 +2,7 @@ import 'package:flutter_app/data/repositories/hive_user_repository.dart';
 import 'package:flutter_app/data/security/password_hasher.dart';
 import 'package:flutter_app/domain/models/user.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive/hive.dart';
+import 'package:hive_ce/hive_ce.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockUserBox extends Mock implements Box<User> {}
@@ -45,7 +45,7 @@ void main() {
                 .having((u) => u.email, 'email', email)
                 .having((u) => u.password, 'not plaintext', isNot(password))
                 .having(
-                  (u) => PasswordHasher.verify(password, u.password),
+                  (u) => PasswordHasher.verifySync(password, u.password),
                   'verified hash',
                   isTrue,
                 ),
@@ -112,7 +112,7 @@ void main() {
     final savedUser = User(
       name: 'Test User',
       email: email,
-      password: PasswordHasher.hash(validPassword),
+      password: PasswordHasher.hashSync(validPassword),
     );
 
     test('returns true when user exists and password matches', () async {

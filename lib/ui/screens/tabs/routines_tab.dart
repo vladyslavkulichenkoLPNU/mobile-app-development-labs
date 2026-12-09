@@ -1,5 +1,5 @@
-import 'package:flutter_app/domain/exceptions/api_exception.dart';
 import 'package:flutter_app/domain/models/routine.dart';
+import 'package:flutter_app/logic/routines/routines_state.dart';
 import 'package:flutter_app/ui/utils/routine_icons.dart';
 import 'package:flutter_app/ui/widgets/async_error_view.dart';
 import 'package:flutter_app/ui/widgets/centered_content.dart';
@@ -7,7 +7,7 @@ import 'package:flutter_app/ui/widgets/routine_card.dart';
 import 'package:material_ui/material_ui.dart';
 
 class RoutinesTab extends StatelessWidget {
-  final Future<List<Routine>> routinesFuture;
+  final RoutinesState state;
   final Future<void> Function() onRefresh;
   final VoidCallback onRetry;
   final void Function(Routine routine, bool value) onToggle;
@@ -15,7 +15,7 @@ class RoutinesTab extends StatelessWidget {
   final ValueChanged<Routine> onDelete;
 
   const RoutinesTab({
-    required this.routinesFuture,
+    required this.state,
     required this.onRefresh,
     required this.onRetry,
     required this.onToggle,
@@ -23,13 +23,6 @@ class RoutinesTab extends StatelessWidget {
     required this.onDelete,
     super.key,
   });
-
-  String _errorMessage(Object? error) {
-    if (error is ApiException) {
-      return error.message;
-    }
-    return 'Failed to load routines. Please try again.';
-  }
 
   Widget _buildEmptyState() {
     return LayoutBuilder(
@@ -78,26 +71,17 @@ class RoutinesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<Routine>>(
-      future: routinesFuture,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting &&
-            !snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return AsyncErrorView(
-            message: _errorMessage(snapshot.error),
-            onRetry: onRetry,
-          );
-        }
-
-        final routines = snapshot.data ?? const <Routine>[];
-        return RefreshIndicator(
-          onRefresh: onRefresh,
-          child: routines.isEmpty ? _buildEmptyState() : _buildList(routines),
-        );
-      },
-    );
+    return switch (state) {
+      RoutinesInitial() ||
+      RoutinesLoading() => const Center(child: CircularProgressIndicator()),
+      RoutinesError(:final message) => AsyncErrorView(
+        message: message,
+        onRetry: onRetry,
+      ),
+      RoutinesLoaded(:final routines) => RefreshIndicator(
+        onRefresh: onRefresh,
+        child: routines.isEmpty ? _buildEmptyState() : _buildList(routines),
+      ),
+    };
   }
 }

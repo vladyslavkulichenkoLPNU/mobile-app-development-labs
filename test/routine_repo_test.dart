@@ -1,7 +1,7 @@
 import 'package:flutter_app/data/repositories/hive_routine_repository.dart';
 import 'package:flutter_app/domain/models/routine.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive/hive.dart';
+import 'package:hive_ce/hive_ce.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'helpers/mocks.dart';
@@ -153,6 +153,16 @@ void main() {
       await routineRepository.deleteRoutine('42');
 
       verifyNever(() => mockRoutineBox.delete(any<dynamic>()));
+    });
+  });
+
+  group('HiveRoutineRepository - clearCache', () {
+    test('clears all entries in routine box', () async {
+      when(() => mockRoutineBox.clear()).thenAnswer((_) async => 0);
+
+      await routineRepository.clearCache();
+
+      verify(() => mockRoutineBox.clear()).called(1);
     });
   });
 }

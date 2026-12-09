@@ -16,7 +16,7 @@ analyzer:
   errors:
     dead_code: error
     unused_import: error
-    unused_element: ignore
+    unused_element: warning
 
 linter:
   rules:

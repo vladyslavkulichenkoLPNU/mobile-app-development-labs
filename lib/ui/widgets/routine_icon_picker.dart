@@ -13,6 +13,8 @@ class RoutineIconPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -26,11 +28,11 @@ class RoutineIconPicker extends StatelessWidget {
             return ChoiceChip(
               label: Icon(
                 entry.value,
-                color: isSelected ? Colors.white : Colors.teal,
+                color: isSelected ? colorScheme.onPrimary : colorScheme.primary,
               ),
               selected: isSelected,
               showCheckmark: false,
-              selectedColor: Colors.teal,
+              selectedColor: colorScheme.primary,
               onSelected: (_) => onSelected(entry.key),
             );
           }).toList(),

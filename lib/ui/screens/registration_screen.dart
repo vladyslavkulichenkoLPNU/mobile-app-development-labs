@@ -1,15 +1,15 @@
-import 'package:flutter_app/domain/repositories/i_user_repository.dart';
 import 'package:flutter_app/domain/validators/auth_validator.dart';
+import 'package:flutter_app/logic/auth/auth_cubit.dart';
+import 'package:flutter_app/logic/auth/auth_state.dart';
 import 'package:flutter_app/ui/widgets/auth_layout.dart';
 import 'package:flutter_app/ui/widgets/form_error_text.dart';
 import 'package:flutter_app/ui/widgets/input_text_field.dart';
 import 'package:flutter_app/ui/widgets/loading_elevated_button.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 class RegistrationScreen extends StatefulWidget {
-  final IUserRepository authRepository;
-
-  const RegistrationScreen({required this.authRepository, super.key});
+  const RegistrationScreen({super.key});
 
   @override
   State<RegistrationScreen> createState() => _RegistrationScreenState();
@@ -22,9 +22,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
-  bool _isLoading = false;
-  String? _errorMessage;
-
   @override
   void dispose() {
     _nameController.dispose();
@@ -34,95 +31,83 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     super.dispose();
   }
 
-  Future<void> _handleRegister() async {
-    if (_isLoading) return;
-
-    setState(() => _errorMessage = null);
-
+  void _handleRegister() {
     if (!_formKey.currentState!.validate()) return;
+    context.read<AuthCubit>().register(
+      name: _nameController.text,
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
+  }
 
-    setState(() => _isLoading = true);
-
-    try {
-      final success = await widget.authRepository.register(
-        _nameController.text.trim(),
-        _emailController.text.trim(),
-        _passwordController.text,
-      );
-
-      if (!mounted) return;
-
-      if (success) {
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<AuthCubit, AuthState>(
+      listenWhen: (_, current) => current is AuthSuccess,
+      listener: (context, _) {
         Navigator.pushNamedAndRemoveUntil(
           context,
           '/dashboard',
           (route) => false,
         );
-      } else {
-        setState(() {
-          _errorMessage = 'User with this email already exists.';
-        });
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
-    }
-  }
+      },
+      builder: (context, state) {
+        final isLoading = state is AuthLoading;
+        final errorMessage = state is AuthFailure ? state.message : null;
 
-  @override
-  Widget build(BuildContext context) {
-    return AuthLayout(
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            FormErrorText(message: _errorMessage),
-            CustomTextField(
-              label: 'Full Name',
-              controller: _nameController,
-              validator: AuthValidator.validateName,
+        return AuthLayout(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FormErrorText(message: errorMessage),
+                CustomTextField(
+                  label: 'Full Name',
+                  controller: _nameController,
+                  validator: AuthValidator.validateName,
+                ),
+                CustomTextField(
+                  label: 'Email',
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  validator: AuthValidator.validateEmail,
+                ),
+                CustomTextField(
+                  label: 'Password',
+                  isPassword: true,
+                  controller: _passwordController,
+                  validator: AuthValidator.validateRegistrationPassword,
+                ),
+                CustomTextField(
+                  label: 'Confirm Password',
+                  isPassword: true,
+                  controller: _confirmPasswordController,
+                  validator: (value) => AuthValidator.validateConfirmPassword(
+                    value,
+                    _passwordController.text,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                LoadingElevatedButton(
+                  label: 'Enter',
+                  isLoading: isLoading,
+                  onPressed: _handleRegister,
+                ),
+                TextButton(
+                  onPressed: isLoading
+                      ? null
+                      : () {
+                          Navigator.pushReplacementNamed(context, '/login');
+                        },
+                  child: const Text('Already have an account? Login'),
+                ),
+              ],
             ),
-            CustomTextField(
-              label: 'Email',
-              controller: _emailController,
-              keyboardType: TextInputType.emailAddress,
-              validator: AuthValidator.validateEmail,
-            ),
-            CustomTextField(
-              label: 'Password',
-              isPassword: true,
-              controller: _passwordController,
-              validator: AuthValidator.validateRegistrationPassword,
-            ),
-            CustomTextField(
-              label: 'Confirm Password',
-              isPassword: true,
-              controller: _confirmPasswordController,
-              validator: (value) => AuthValidator.validateConfirmPassword(
-                value,
-                _passwordController.text,
-              ),
-            ),
-            const SizedBox(height: 8),
-            LoadingElevatedButton(
-              label: 'Enter',
-              isLoading: _isLoading,
-              onPressed: _handleRegister,
-            ),
-            TextButton(
-              onPressed: _isLoading
-                  ? null
-                  : () {
-                      Navigator.pushNamed(context, '/login');
-                    },
-              child: const Text('Already have an account? Login'),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

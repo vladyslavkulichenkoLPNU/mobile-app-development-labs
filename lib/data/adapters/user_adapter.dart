@@ -1,5 +1,5 @@
 import 'package:flutter_app/domain/models/user.dart';
-import 'package:hive/hive.dart';
+import 'package:hive_ce/hive_ce.dart';
 
 class UserAdapter extends TypeAdapter<User> {
   @override

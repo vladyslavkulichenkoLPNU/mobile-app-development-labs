@@ -6,11 +6,13 @@ Future<bool> showConfirmDialog({
   required String content,
   required String confirmLabel,
   String cancelLabel = 'Cancel',
-  Color confirmColor = Colors.redAccent,
+  Color? confirmColor,
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (BuildContext dialogContext) {
+      final resolvedConfirmColor =
+          confirmColor ?? Theme.of(dialogContext).colorScheme.error;
       return AlertDialog(
         title: Text(title),
         content: Text(content),
@@ -32,7 +34,7 @@ Future<bool> showConfirmDialog({
                   },
                   child: Text(
                     confirmLabel,
-                    style: TextStyle(color: confirmColor),
+                    style: TextStyle(color: resolvedConfirmColor),
                   ),
                 ),
               ),

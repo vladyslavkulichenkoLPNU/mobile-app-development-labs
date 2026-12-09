@@ -8,18 +8,11 @@ class AuthLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        Navigator.popUntil(context, ModalRoute.withName('/'));
-      },
-      child: Scaffold(
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: CenteredContent(child: SingleChildScrollView(child: child)),
-          ),
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: CenteredContent(child: SingleChildScrollView(child: child)),
         ),
       ),
     );

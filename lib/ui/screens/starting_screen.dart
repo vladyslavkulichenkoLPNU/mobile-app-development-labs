@@ -15,7 +15,11 @@ class StartingScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(Icons.device_unknown, size: 80, color: Colors.teal),
+                Icon(
+                  Icons.device_unknown,
+                  size: 80,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
                 const SizedBox(height: 20),
                 const Text(
                   'Smart Sync Hub',

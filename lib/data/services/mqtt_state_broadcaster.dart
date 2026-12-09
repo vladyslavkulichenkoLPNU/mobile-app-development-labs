@@ -30,6 +30,10 @@ class MqttStateBroadcaster {
     }
   }
 
+  void clearReading() {
+    _latestReading = null;
+  }
+
   void close() {
     if (!_readingsController.isClosed) {
       _readingsController.close();

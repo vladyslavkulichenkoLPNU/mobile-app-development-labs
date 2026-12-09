@@ -15,7 +15,7 @@ class FormErrorText extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         errorMessage,
-        style: const TextStyle(color: Colors.redAccent),
+        style: TextStyle(color: Theme.of(context).colorScheme.error),
         textAlign: TextAlign.center,
       ),
     );

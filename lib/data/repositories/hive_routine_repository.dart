@@ -1,6 +1,6 @@
 import 'package:flutter_app/data/repositories/i_routine_cache.dart';
 import 'package:flutter_app/domain/models/routine.dart';
-import 'package:hive/hive.dart';
+import 'package:hive_ce/hive_ce.dart';
 
 class HiveRoutineRepository implements IRoutineCache {
   final Box<Routine> _routineBox;
@@ -45,6 +45,11 @@ class HiveRoutineRepository implements IRoutineCache {
     if (key != null) {
       await _routineBox.delete(key);
     }
+  }
+
+  @override
+  Future<void> clearCache() async {
+    await _routineBox.clear();
   }
 
   Object? _resolveExistingKey(String id) {
