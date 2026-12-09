@@ -1,6 +1,8 @@
 import 'package:flutter_app/di/service_locator.dart';
+import 'package:flutter_app/domain/models/app_theme_mode.dart';
 import 'package:flutter_app/domain/models/routine.dart';
 import 'package:flutter_app/domain/repositories/i_routine_repository.dart';
+import 'package:flutter_app/domain/repositories/i_theme_repository.dart';
 import 'package:flutter_app/domain/repositories/i_user_repository.dart';
 import 'package:flutter_app/domain/services/i_connectivity_service.dart';
 import 'package:flutter_app/domain/services/i_mqtt_service.dart';
@@ -20,6 +22,11 @@ void main() {
   late MockRoutineRepository mockRoutineRepository;
   late MockConnectivityService mockConnectivityService;
   late MockMqttService mockMqttService;
+  late MockThemeRepository mockThemeRepository;
+
+  setUpAll(() {
+    registerFallbackValue(AppThemeMode.system);
+  });
 
   setUp(() async {
     await sl.reset();
@@ -27,18 +34,24 @@ void main() {
     mockRoutineRepository = MockRoutineRepository();
     mockConnectivityService = MockConnectivityService();
     mockMqttService = MockMqttService();
+    mockThemeRepository = MockThemeRepository();
 
     when(() => mockConnectivityService.hasConnection())
         .thenAnswer((_) async => true);
     when(() => mockConnectivityService.onConnectivityChanged)
         .thenAnswer((_) => const Stream<bool>.empty());
+    when(() => mockThemeRepository.getThemeMode())
+        .thenReturn(AppThemeMode.system);
+    when(() => mockThemeRepository.setThemeMode(any()))
+        .thenAnswer((_) async {});
     stubMockMqttService(mockMqttService);
 
     sl
       ..registerSingleton<IUserRepository>(mockAuthRepository)
       ..registerSingleton<IRoutineRepository>(mockRoutineRepository)
       ..registerSingleton<IConnectivityService>(mockConnectivityService)
-      ..registerSingleton<IMqttService>(mockMqttService);
+      ..registerSingleton<IMqttService>(mockMqttService)
+      ..registerSingleton<IThemeRepository>(mockThemeRepository);
   });
 
   tearDown(() async {
@@ -178,6 +191,34 @@ void main() {
         );
         expect(find.text('07:00 AM - Morning Wakeup'), findsOneWidget);
         verifyNever(() => mockMqttService.connect());
+      },
+    );
+
+    testWidgets(
+      'Applies persisted theme mode and updates MaterialApp from profile',
+      (WidgetTester tester) async {
+        when(() => mockThemeRepository.getThemeMode())
+            .thenReturn(AppThemeMode.dark);
+        when(() => mockAuthRepository.getCurrentUser())
+            .thenAnswer((_) async => testUser);
+
+        await tester.pumpWidget(const SmartSyncApp(initialRoute: '/profile'));
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+          ThemeMode.dark,
+        );
+
+        await tester.tap(find.text('Light'));
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+          ThemeMode.light,
+        );
+        verify(() => mockThemeRepository.setThemeMode(AppThemeMode.light))
+            .called(1);
       },
     );
   });

@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_app/domain/exceptions/api_exception.dart';
+import 'package:flutter_app/domain/models/app_theme_mode.dart';
 import 'package:flutter_app/domain/models/user.dart';
 import 'package:flutter_app/logic/profile/profile_cubit.dart';
+import 'package:flutter_app/logic/theme/theme_cubit.dart';
 import 'package:flutter_app/ui/screens/user_profile_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,22 +17,39 @@ void main() {
   late MockAuthRepository mockAuthRepository;
   late MockRoutineRepository mockRoutineRepository;
   late MockMqttService mockMqttService;
+  late MockThemeRepository mockThemeRepository;
+
+  setUpAll(() {
+    registerFallbackValue(AppThemeMode.system);
+  });
 
   setUp(() {
     mockAuthRepository = MockAuthRepository();
     mockRoutineRepository = MockRoutineRepository();
     mockMqttService = MockMqttService();
+    mockThemeRepository = MockThemeRepository();
     stubMockMqttService(mockMqttService);
     when(() => mockRoutineRepository.clearCache()).thenAnswer((_) async {});
+    when(() => mockThemeRepository.getThemeMode())
+        .thenReturn(AppThemeMode.system);
+    when(() => mockThemeRepository.setThemeMode(any()))
+        .thenAnswer((_) async {});
   });
 
   Widget buildProfileScreen() {
-    return BlocProvider<ProfileCubit>(
-      create: (_) => ProfileCubit(
-        userRepository: mockAuthRepository,
-        routineRepository: mockRoutineRepository,
-        mqttService: mockMqttService,
-      )..loadProfile(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<ProfileCubit>(
+          create: (_) => ProfileCubit(
+            userRepository: mockAuthRepository,
+            routineRepository: mockRoutineRepository,
+            mqttService: mockMqttService,
+          )..loadProfile(),
+        ),
+        BlocProvider<ThemeCubit>(
+          create: (_) => ThemeCubit(themeRepository: mockThemeRepository),
+        ),
+      ],
       child: const UserProfileScreen(),
     );
   }
@@ -176,6 +195,27 @@ void main() {
 
       expect(find.text(testUser.name), findsOneWidget);
       expect(find.text('Retry'), findsNothing);
+    });
+
+    testWidgets('Renders 3-way theme selector and persists selection', (
+      WidgetTester tester,
+    ) async {
+      await pumpProfileScreen(tester, user: testUser);
+
+      expect(find.text('Appearance'), findsOneWidget);
+      expect(find.text('System'), findsOneWidget);
+      expect(find.text('Light'), findsOneWidget);
+      expect(find.text('Dark'), findsOneWidget);
+
+      await tester.tap(find.text('Dark'));
+      await tester.pumpAndSettle();
+      verify(() => mockThemeRepository.setThemeMode(AppThemeMode.dark))
+          .called(1);
+
+      await tester.tap(find.text('Light'));
+      await tester.pumpAndSettle();
+      verify(() => mockThemeRepository.setThemeMode(AppThemeMode.light))
+          .called(1);
     });
   });
 }
