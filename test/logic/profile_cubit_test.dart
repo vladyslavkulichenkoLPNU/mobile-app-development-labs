@@ -134,67 +134,60 @@ void main() {
         },
       );
 
-      test(
-        'still logs out when clearing routine cache fails',
-        () async {
-          when(() => mockUserRepository.getCurrentUser())
-              .thenAnswer((_) async => testUser);
-          when(() => mockUserRepository.logout()).thenAnswer((_) async {});
-          when(() => mockRoutineRepository.clearCache())
-              .thenThrow(Exception('cache error'));
-          await cubit.loadProfile();
+      test('still logs out when clearing routine cache fails', () async {
+        when(() => mockUserRepository.getCurrentUser())
+            .thenAnswer((_) async => testUser);
+        when(() => mockUserRepository.logout()).thenAnswer((_) async {});
+        when(() => mockRoutineRepository.clearCache())
+            .thenThrow(Exception('cache error'));
+        await cubit.loadProfile();
 
-          final states = await collectStates(cubit, cubit.logout);
+        final states = await collectStates(cubit, cubit.logout);
 
-          expect(states, const [
-            ProfileLoaded(user: testUser, isLoggingOut: true),
-            ProfileLoggedOut(),
-          ]);
-          verify(() => mockMqttService.disconnect(clearReading: true))
-              .called(1);
-        },
-      );
+        expect(states, const [
+          ProfileLoaded(user: testUser, isLoggingOut: true),
+          ProfileLoggedOut(),
+        ]);
+        verify(() => mockMqttService.disconnect(clearReading: true)).called(1);
+      });
 
-      test(
-        'emits ProfileLoaded with actionError when logout throws',
-        () async {
-          when(() => mockUserRepository.getCurrentUser())
-              .thenAnswer((_) async => testUser);
-          when(() => mockUserRepository.logout()).thenThrow(Exception('boom'));
-          await cubit.loadProfile();
+      test('emits ProfileLoaded with actionError when logout throws', () async {
+        when(() => mockUserRepository.getCurrentUser())
+            .thenAnswer((_) async => testUser);
+        when(() => mockUserRepository.logout()).thenThrow(Exception('boom'));
+        await cubit.loadProfile();
 
-          final genericStates = await collectStates(cubit, cubit.logout);
+        final genericStates = await collectStates(cubit, cubit.logout);
 
-          expect(genericStates, const [
-            ProfileLoaded(user: testUser, isLoggingOut: true),
-            ProfileLoaded(
-              user: testUser,
-              actionError: 'Failed to log out. Please try again.',
-              actionErrorId: 1,
-            ),
-          ]);
-          verifyNever(
-            () => mockMqttService.disconnect(
-              clearReading: any(named: 'clearReading'),
-            ),
-          );
-          verifyNever(() => mockRoutineRepository.clearCache());
+        expect(genericStates, const [
+          ProfileLoaded(user: testUser, isLoggingOut: true),
+          ProfileLoaded(
+            user: testUser,
+            actionError: 'Failed to log out. Please try again.',
+            actionErrorId: 1,
+          ),
+        ]);
+        verifyNever(
+          () => mockMqttService.disconnect(
+            clearReading: any(named: 'clearReading'),
+          ),
+        );
+        verifyNever(() => mockRoutineRepository.clearCache());
 
-          when(() => mockUserRepository.logout())
-              .thenThrow(const ApiException('Session locked.'));
+        when(() => mockUserRepository.logout())
+            .thenThrow(const ApiException('Session locked.'));
 
-          final apiStates = await collectStates(cubit, cubit.logout);
+        final apiStates = await collectStates(cubit, cubit.logout);
 
-          expect(apiStates, const [
-            ProfileLoaded(user: testUser, isLoggingOut: true),
-            ProfileLoaded(
-              user: testUser,
-              actionError: 'Session locked.',
-              actionErrorId: 2,
-            ),
-          ]);
-        },
-      );
+        expect(apiStates, const [
+          ProfileLoaded(user: testUser, isLoggingOut: true),
+          ProfileLoaded(
+            user: testUser,
+            actionError: 'Session locked.',
+            actionErrorId: 2,
+          ),
+        ]);
+      });
 
       test(
         'does nothing when not ProfileLoaded or already logging out',

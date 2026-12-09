@@ -28,9 +28,7 @@ class RoutineIconPicker extends StatelessWidget {
             return ChoiceChip(
               label: Icon(
                 entry.value,
-                color: isSelected
-                    ? colorScheme.onPrimary
-                    : colorScheme.primary,
+                color: isSelected ? colorScheme.onPrimary : colorScheme.primary,
               ),
               selected: isSelected,
               showCheckmark: false,

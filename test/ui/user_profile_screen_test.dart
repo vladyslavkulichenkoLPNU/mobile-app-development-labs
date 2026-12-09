@@ -105,10 +105,7 @@ void main() {
       await tester.tap(find.widgetWithText(TextButton, 'Log Out'));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Failed to log out. Please try again.'),
-        findsOneWidget,
-      );
+      expect(find.text('Failed to log out. Please try again.'), findsOneWidget);
       expect(find.text(testUser.name), findsOneWidget);
       verifyNever(
         () => mockMqttService.disconnect(
