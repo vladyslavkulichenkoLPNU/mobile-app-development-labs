@@ -10,6 +10,7 @@ import 'package:flutter_app/data/repositories/hive_user_repository.dart';
 import 'package:flutter_app/data/repositories/i_routine_cache.dart';
 import 'package:flutter_app/data/repositories/remote_routine_repository.dart';
 import 'package:flutter_app/data/services/connectivity_service.dart';
+import 'package:flutter_app/data/services/flashlight_service.dart';
 import 'package:flutter_app/data/services/mqtt_service.dart';
 import 'package:flutter_app/domain/models/routine.dart';
 import 'package:flutter_app/domain/models/user.dart';
@@ -17,6 +18,7 @@ import 'package:flutter_app/domain/repositories/i_routine_repository.dart';
 import 'package:flutter_app/domain/repositories/i_theme_repository.dart';
 import 'package:flutter_app/domain/repositories/i_user_repository.dart';
 import 'package:flutter_app/domain/services/i_connectivity_service.dart';
+import 'package:flutter_app/domain/services/i_flashlight_service.dart';
 import 'package:flutter_app/domain/services/i_mqtt_service.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
@@ -48,6 +50,7 @@ Future<void> initDependencies() async {
       ConnectivityService.new,
       dispose: (service) => service.dispose(),
     )
+    ..registerLazySingleton<IFlashlightService>(FlashlightService.new)
     ..registerLazySingleton<Dio>(DioClientFactory.create)
     ..registerLazySingleton<IRoutineApiClient>(
       () => RoutineApiClient(sl<Dio>()),
