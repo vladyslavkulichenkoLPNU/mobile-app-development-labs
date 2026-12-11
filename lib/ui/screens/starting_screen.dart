@@ -62,11 +62,7 @@ class _StartingScreenState extends State<StartingScreen>
                         key: const ValueKey('starting_logo_easter_egg'),
                         behavior: HitTestBehavior.opaque,
                         onLongPress: context.read<FlashlightCubit>().toggle,
-                        child: Icon(
-                          Icons.device_unknown,
-                          size: 80,
-                          color: logoColor,
-                        ),
+                        child: Icon(Icons.hub, size: 80, color: logoColor),
                       ),
                     ),
                     const SizedBox(height: 20),

@@ -42,7 +42,7 @@ void main() {
       await pumpStartingScreen(tester);
 
       final logoFinder = find.byKey(const ValueKey('starting_logo_easter_egg'));
-      final iconFinder = find.byIcon(Icons.device_unknown);
+      final iconFinder = find.byIcon(Icons.hub);
 
       expect(tester.widget<Icon>(iconFinder).color, isNot(Colors.amber));
 
@@ -125,10 +125,7 @@ void main() {
         find.byKey(const ValueKey('starting_logo_easter_egg')),
       );
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<Icon>(find.byIcon(Icons.device_unknown)).color,
-        Colors.amber,
-      );
+      expect(tester.widget<Icon>(find.byIcon(Icons.hub)).color, Colors.amber);
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
@@ -139,7 +136,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        tester.widget<Icon>(find.byIcon(Icons.device_unknown)).color,
+        tester.widget<Icon>(find.byIcon(Icons.hub)).color,
         isNot(Colors.amber),
       );
     });
