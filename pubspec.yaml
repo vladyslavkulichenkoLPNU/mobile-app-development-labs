@@ -11,6 +11,10 @@ dependencies:
   crypto: ^3.0.8
   dio: ^5.11.1
   equatable: ^3.0.0
+  flashlight_control:
+    git:
+      url: https://github.com/vladyslavkulichenkoLPNU/flashlight_control.git
+      ref: main
   flutter:
     sdk: flutter
   flutter_bloc: ^9.1.3

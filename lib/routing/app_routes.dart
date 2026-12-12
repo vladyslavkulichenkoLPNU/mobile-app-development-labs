@@ -2,8 +2,10 @@ import 'package:flutter_app/di/service_locator.dart';
 import 'package:flutter_app/domain/repositories/i_routine_repository.dart';
 import 'package:flutter_app/domain/repositories/i_user_repository.dart';
 import 'package:flutter_app/domain/services/i_connectivity_service.dart';
+import 'package:flutter_app/domain/services/i_flashlight_service.dart';
 import 'package:flutter_app/domain/services/i_mqtt_service.dart';
 import 'package:flutter_app/logic/auth/auth_cubit.dart';
+import 'package:flutter_app/logic/flashlight/flashlight_cubit.dart';
 import 'package:flutter_app/logic/home_tab/home_tab_cubit.dart';
 import 'package:flutter_app/logic/monitoring/monitoring_cubit.dart';
 import 'package:flutter_app/logic/profile/profile_cubit.dart';
@@ -18,12 +20,19 @@ import 'package:material_ui/material_ui.dart';
 
 Map<String, WidgetBuilder> buildAppRoutes() {
   return {
-    '/': (_) => const StartingScreen(),
+    '/': _buildStartingRoute,
     '/login': _buildLoginRoute,
     '/register': _buildRegisterRoute,
     '/dashboard': _buildDashboardRoute,
     '/profile': _buildProfileRoute,
   };
+}
+
+Widget _buildStartingRoute(BuildContext _) {
+  return BlocProvider<FlashlightCubit>(
+    create: (_) => FlashlightCubit(flashlightService: sl<IFlashlightService>()),
+    child: const StartingScreen(),
+  );
 }
 
 AuthCubit _createAuthCubit(BuildContext _) {
