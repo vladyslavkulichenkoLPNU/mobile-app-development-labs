@@ -166,7 +166,7 @@ packages:
     description:
       path: "."
       ref: main
-      resolved-ref: c8df1814d94fb24ab8f5b1eef3d32e82fde47db8
+      resolved-ref: "5d2527e9bcf97ecfef94cfcc8be951ce1642ff28"
       url: "https://github.com/vladyslavkulichenkoLPNU/flashlight_control.git"
     source: git
     version: "0.1.0"
@@ -668,5 +668,5 @@ packages:
     source: hosted
     version: "3.1.4"
 sdks:
-  dart: ">=3.14.0 <4.0.0"
+  dart: ">=3.14.2 <4.0.0"
   flutter: ">=3.47.0"
